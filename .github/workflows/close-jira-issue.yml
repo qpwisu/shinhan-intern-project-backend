@@ -21,7 +21,16 @@ jobs:
         id: extract-key
         run: |
           ISSUE_TITLE="${{ github.event.issue.title }}"
+          echo "Issue Title: $ISSUE_TITLE"
+
+          # Jira 키 추출 (P4-4 형식으로 추출)
           JIRA_KEY=$(echo "$ISSUE_TITLE" | grep -oE '[A-Z]+-[0-9]+')
+
+          # Jira 키가 추출되었는지 확인
+          if [[ -z "$JIRA_KEY" ]]; then
+            echo "Jira key not found in issue title. Exiting."
+            exit 1
+          fi
 
           echo "JIRA_KEY=$JIRA_KEY" >> $GITHUB_ENV
           
