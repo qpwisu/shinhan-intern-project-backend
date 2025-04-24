@@ -61,7 +61,7 @@ jobs:
             {
               "parent": { "key": "${{ steps.issue-parser.outputs.issueparser_parentKey }}" },
               "duedate": "${{ env.DUE_DATE }}",
-              "customfield_10038": "${{ env.START_DATE }}"
+              "customfield_10015": "${{ env.START_DATE }}"
             }
 
       - name: Log created issue
