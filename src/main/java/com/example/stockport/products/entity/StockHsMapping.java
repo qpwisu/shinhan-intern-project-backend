@@ -1,5 +1,7 @@
 package com.example.stockport.products.entity;
 
+import com.example.stockport.stock.entity.Stock;
+import com.example.stockport.stock.entity.StockType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -16,8 +18,9 @@ public class StockHsMapping {
     @Column(name = "mapping_id")
     private Integer mappingId;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "relation_type")
-    private String relationType;
+    private StockType relationType;
 
     @Column(name = "hscode_name") // GPT 해설
     private String hscodeName;

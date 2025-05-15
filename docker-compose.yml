@@ -1,0 +1,27 @@
+version: "3.8"
+
+services:
+  redis:
+    image: redis:7.2
+    container_name: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+  stock-update:
+    image: hamgeonwook/stock-update:latest
+    container_name: stock-update
+    depends_on:
+      - redis
+
+  stockport:
+    image: hamgeonwook/stockport:latest
+    container_name: stockport
+    environment:
+      - MYSQL_ROOT_PASSWORD=1234
+    ports:
+      - "3306:3306"
+
+volumes:
+  redis-data:
