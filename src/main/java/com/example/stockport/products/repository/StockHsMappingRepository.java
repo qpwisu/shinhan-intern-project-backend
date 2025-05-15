@@ -12,4 +12,6 @@ public interface StockHsMappingRepository extends JpaRepository<StockHsMapping, 
     // fetch join으로 stock을 함께 불러옴
     @Query("SELECT m FROM StockHsMapping m JOIN FETCH m.stock WHERE m.hsCode.hsCodeId = :hscodeId")
     List<StockHsMapping> findByHsCode_HsCodeIdFetchStock(@Param("hscodeId") Integer hscodeId);
+
+    List<StockHsMapping> findByStock_StockId(Integer stockId);
 }
