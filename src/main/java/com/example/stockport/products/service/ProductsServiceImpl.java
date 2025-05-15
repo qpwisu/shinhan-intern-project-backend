@@ -1,15 +1,23 @@
 package com.example.stockport.products.service;
 
-import com.example.stockport.products.dto.*;
-import com.example.stockport.products.entity.*;
+import com.example.stockport.products.dto.ProductDetailResponse;
+import com.example.stockport.products.dto.RelatedStockResponse;
+import com.example.stockport.products.dto.TradeStatResponse;
+import com.example.stockport.products.entity.HsCode;
+import com.example.stockport.products.entity.StockHsMapping;
+import com.example.stockport.products.entity.TradeStat;
 import com.example.stockport.products.repository.HsCodeRepository;
 import com.example.stockport.products.repository.StockHsMappingRepository;
 import com.example.stockport.products.repository.TradeStatRepository;
+import com.example.stockport.stock.entity.MarketType;
+import com.example.stockport.stock.entity.Stock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
 
 @Service
 @RequiredArgsConstructor
@@ -48,9 +56,10 @@ public class ProductsServiceImpl implements ProductsService {
                     .companyOverview(stock.getCompanyOverview())
                     .build();
 
-            if ("KOSPI".equalsIgnoreCase(stock.getMarketType()) || "KOSDAQ".equalsIgnoreCase(stock.getMarketType())) {
+
+            if (MarketType.KOSPI.equals(stock.getMarketType()) || MarketType.KOSDAQ.equals(stock.getMarketType())) {
                 kr.add(dto);
-            } else if ("NASDAQ Stock Exchange".equalsIgnoreCase(stock.getMarketType())) {
+            } else if (MarketType.NASDAQ.equals(stock.getMarketType())) {
                 us.add(dto);
             }
         }
