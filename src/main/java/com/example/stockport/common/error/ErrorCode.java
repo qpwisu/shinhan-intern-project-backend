@@ -16,7 +16,9 @@ public enum ErrorCode {
     TRADE_STAT_NOT_FOUND(HttpStatus.NOT_FOUND, "E4044", "무역 통계 데이터를 찾을 수 없습니다."),
     HS_SUGGESTION_FETCH_FAIL(HttpStatus.BAD_GATEWAY, "E5021", "HS 제안어 조회 실패"),
     HS_SEARCH_NO_RESULT(HttpStatus.NOT_FOUND, "E4045", "검색된 품목 결과 없음"),
-    TRADE_RANK_NOT_FOUND(HttpStatus.NOT_FOUND, "E4046", "무역 랭킹 데이터를 찾을 수 없습니다.");
+    TRADE_RANK_NOT_FOUND(HttpStatus.NOT_FOUND, "E4046", "무역 랭킹 데이터를 찾을 수 없습니다."),
+    INVALID_CHART_TYPE(HttpStatus.BAD_REQUEST, "E4001", "지원하지 않는 차트 타입입니다."),
+    STOCK_REDIS_DATA_NOT_FOUND(HttpStatus.NOT_FOUND, "E4047", "종목의 Redis 데이터를 찾을 수 없습니다.");
 
 
     private final HttpStatus status;

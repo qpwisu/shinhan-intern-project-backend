@@ -64,6 +64,18 @@ public class GlobalExceptionHandler {
         return buildErrorResponse(ErrorCode.TRADE_RANK_NOT_FOUND, e.getMessage());
     }
 
+    @ExceptionHandler(InvalidChartTypeException.class)
+    protected ResponseEntity<CommonResponse> handleInvalidChartType(InvalidChartTypeException e) {
+        log.warn("[차트 타입 오류]: {}", e.getMessage());
+        return buildErrorResponse(ErrorCode.INVALID_CHART_TYPE, e.getMessage());
+    }
+
+    @ExceptionHandler(StockRedisDataNotFoundException.class)
+    protected ResponseEntity<CommonResponse> handleStockRedisDataNotFound(StockRedisDataNotFoundException e) {
+        log.warn("[Redis 주가 정보 없음]: {}", e.getMessage());
+        return buildErrorResponse(ErrorCode.STOCK_REDIS_DATA_NOT_FOUND, e.getMessage());
+    }
+
 
     // 공통 응답 생성 함수
     private ResponseEntity<CommonResponse> buildErrorResponse(ErrorCode errorCode, String message) {
