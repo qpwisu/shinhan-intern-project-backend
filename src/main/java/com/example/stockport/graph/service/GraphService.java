@@ -1,0 +1,176 @@
+// GraphService.java
+package com.example.stockport.graph.service;
+
+import com.example.stockport.stock.repository.StockRepository;
+import com.example.stockport.stock.entity.Stock;
+import com.example.stockport.graph.dto.*;
+import com.example.stockport.graph.repository.JoinRow;
+import com.example.stockport.graph.repository.StockHsMappingRepository;
+import com.example.stockport.products.repository.HsCodeRepository;
+import com.example.stockport.products.entity.HsCode;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+
+@Service
+@RequiredArgsConstructor
+public class GraphService {
+
+    private final StockHsMappingRepository repo;
+    private final HsCodeRepository hsRepo;   // ← 주입
+    private final StockRepository stockRepo;
+
+    private final Cache<String, List<JoinRow>> cache =
+            Caffeine.newBuilder()
+                    .maximumSize(1)
+                    .expireAfterWrite(1, TimeUnit.DAYS)
+                    .build();
+
+    @jakarta.annotation.PostConstruct
+    private void initCache() {
+        cache.put("join", repo.findAllJoined());
+    }
+
+    public GraphResponse full() {
+        return build("ALL", null, 2);
+    }
+
+    public GraphResponse fromHs(Integer hsCodeId, int depth) {
+        return build("HS", hsCodeId, depth);
+    }
+
+    public GraphResponse fromStock(Integer stockId, int depth) {
+        return build("STOCK", stockId, depth);
+    }
+
+    private GraphResponse build(String startType, Integer centerId, int maxDepth) {
+
+        List<JoinRow> rows = cache.getIfPresent("join");
+        if (rows == null) {
+            rows = repo.findAllJoined();
+            cache.put("join", rows);
+        }
+
+        Map<Integer, List<JoinRow>> hsMap = new HashMap<>();
+        Map<Integer, List<JoinRow>> stockMap = new HashMap<>();
+        for (JoinRow r : rows) {
+            hsMap.computeIfAbsent(r.getHsCodeId(), k -> new ArrayList<>()).add(r);
+            stockMap.computeIfAbsent(r.getStockId(), k -> new ArrayList<>()).add(r);
+        }
+
+        Map<String, GraphNode> nodes = new LinkedHashMap<>();
+        Map<String, GraphEdge> edges = new LinkedHashMap<>();
+        Queue<Item> q = new ArrayDeque<>();
+        Set<Integer> vHs = new HashSet<>();
+        Set<Integer> vStock = new HashSet<>();
+        int nodeCnt = 1, edgeCnt = 1;
+
+        String node0 = "node0";
+        switch (startType) {
+            case "HS" -> {
+                List<JoinRow> list = hsMap.get(centerId);            // 안전 조회
+                if (list == null || list.isEmpty()) {      // 매핑 없는 품목
+                    Optional<HsCode> hsOpt = hsRepo.findById(centerId);
+                    String hsName  = hsOpt.map(HsCode::getHsName).orElse("HS-" + centerId);
+                    String hsCode  = hsOpt.map(HsCode::getHsCode).orElse(String.valueOf(centerId));
+
+                    nodes.put(node0, new GraphNode(node0, hsName, "품목", hsCode));
+                    return new GraphResponse(nodes, edges);
+                }
+                JoinRow s = list.get(0);                             // ← 기존 코드
+                nodes.put(node0, new GraphNode(node0, s.getHsName(), "품목", s.getHsCode()));
+                q.add(new Item("HS", centerId, node0, 0));
+                vHs.add(centerId);
+            }
+            case "STOCK" -> {
+                List<JoinRow> list = stockMap.get(centerId);         // 안전 조회
+                if (list == null || list.isEmpty()) {                // ✱ 매핑 없는 종목
+                    Optional<Stock> opt = stockRepo.findById(centerId);
+                    String name   = opt.map(Stock::getCompanyName).orElse("STOCK-" + centerId);
+                    String ticker = opt.map(Stock::getTicker).orElse(String.valueOf(centerId));
+                    String type   = opt.map(s ->
+                                    (s.getMarketType() != null &&
+                                     (s.getMarketType().name().equalsIgnoreCase("KOSPI") ||
+                                      s.getMarketType().name().equalsIgnoreCase("KOSDAQ"))) ? "국내" : "해외")
+                                    .orElse("미상");
+
+                    nodes.put(node0, new GraphNode(node0, name, type, ticker));
+                    return new GraphResponse(nodes, edges);          // 노드 1개, 엣지 0개
+                }
+                JoinRow s = list.get(0);                             // ← 기존 코드
+                String t = s.getMarketType().equalsIgnoreCase("KOSPI")
+                        || s.getMarketType().equalsIgnoreCase("KOSDAQ") ? "국내" : "해외";
+                nodes.put(node0, new GraphNode(node0, s.getCompanyName(), t, s.getTicker()));
+                q.add(new Item("STOCK", centerId, node0, 0));
+                vStock.add(centerId);
+            }
+            default -> { /* ALL - 노드는 later */ }
+        }
+
+        while (!q.isEmpty()) {
+            Item cur = q.poll();
+            if (cur.depth >= maxDepth) continue;
+            if (cur.type.equals("HS")) {
+                for (JoinRow r : hsMap.getOrDefault(cur.id, List.of())) {
+                    if (vStock.add(r.getStockId())) {
+                        String nk = "node" + nodeCnt++;
+                        String t = r.getMarketType().equalsIgnoreCase("KOSPI")
+                                || r.getMarketType().equalsIgnoreCase("KOSDAQ") ? "국내" : "해외";
+                        nodes.put(nk, new GraphNode(nk, r.getCompanyName(), t, r.getTicker()));
+                        edges.put("edge" + edgeCnt++, new GraphEdge(cur.nodeKey, nk));
+                        q.add(new Item("STOCK", r.getStockId(), nk, cur.depth + 1));
+                    }
+                }
+            } else {   // STOCK → HS
+                for (JoinRow r : stockMap.getOrDefault(cur.id, List.of())) {
+                    if (vHs.add(r.getHsCodeId())) {
+                        String nk = "node" + nodeCnt++;
+                        nodes.put(nk, new GraphNode(nk, r.getHsName(), "품목", r.getHsCode()));
+                        edges.put("edge" + edgeCnt++, new GraphEdge(cur.nodeKey, nk));
+                        q.add(new Item("HS", r.getHsCodeId(), nk, cur.depth + 1));
+                    }
+                }
+            }
+        }
+
+        if (startType.equals("ALL")) {
+
+            Map<Integer, String> hsKeyMap    = new HashMap<>();
+            Map<Integer, String> stockKeyMap = new HashMap<>();
+
+            for (JoinRow r : rows) {
+
+                // ===== 품목 노드 =====
+                String hsNodeKey = hsKeyMap.get(r.getHsCodeId());
+                if (hsNodeKey == null) {
+                    hsNodeKey = "node" + nodeCnt++;
+                    hsKeyMap.put(r.getHsCodeId(), hsNodeKey);
+                    nodes.put(hsNodeKey,
+                            new GraphNode(hsNodeKey, r.getHsName(), "품목", r.getHsCode()));
+                }
+
+                // ===== 종목 노드 =====
+                String stockNodeKey = stockKeyMap.get(r.getStockId());
+                if (stockNodeKey == null) {
+                    stockNodeKey = "node" + nodeCnt++;
+                    stockKeyMap.put(r.getStockId(), stockNodeKey);
+                    String type = r.getMarketType().equalsIgnoreCase("KOSPI")
+                            || r.getMarketType().equalsIgnoreCase("KOSDAQ")
+                            ? "국내" : "해외";
+                    nodes.put(stockNodeKey,
+                            new GraphNode(stockNodeKey, r.getCompanyName(), type, r.getTicker()));
+                }
+
+                // ===== 엣지 =====
+                edges.put("edge" + edgeCnt++, new GraphEdge(hsNodeKey, stockNodeKey));
+            }
+        }
+        return new GraphResponse(nodes, edges);
+    }
+
+    private record Item(String type, Integer id, String nodeKey, int depth) {}
+}

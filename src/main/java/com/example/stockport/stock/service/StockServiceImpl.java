@@ -4,7 +4,7 @@ package com.example.stockport.stock.service;
 import com.example.stockport.products.entity.HsCode;
 import com.example.stockport.products.entity.StockHsMapping;
 import com.example.stockport.products.entity.TradeStat;
-import com.example.stockport.products.repository.StockHsMappingRepository;
+import com.example.stockport.graph.repository.StockHsMappingRepository;
 import com.example.stockport.products.repository.TradeStatRepository;
 import com.example.stockport.stock.dto.StockChartResponseDTO;
 import com.example.stockport.stock.dto.StockRankResponseDTO;
