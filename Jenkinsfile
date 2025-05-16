@@ -55,7 +55,7 @@ pipeline {
                               -e SPRING_DATASOURCE_URL=$SPRING_DATASOURCE_URL \\
                               -e SPRING_DATASOURCE_USERNAME=$SPRING_DATASOURCE_USERNAME \\
                               -e SPRING_DATASOURCE_PASSWORD=$SPRING_DATASOURCE_PASSWORD \\
-                              -e SPRING_REDIS_HOST=localhost \\
+                              -e SPRING_REDIS_HOST=redis \\
                               -e SPRING_REDIS_PORT=6379 \\
                               -p 8080:8080 $IMAGE_NAME
                         '
