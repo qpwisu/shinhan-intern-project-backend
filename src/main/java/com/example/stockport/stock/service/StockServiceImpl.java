@@ -75,9 +75,10 @@ public class StockServiceImpl implements StockService {
         String redisPrefix = isKoreanStock(ticker) ? "kr" : "nasdaq";
         String redisKey = redisPrefix + ":" + ticker;
         String currentPrice = (String) redis.opsForHash().get(redisKey, "currentPrice");
+        String changeRate = (String) redis.opsForHash().get(redisKey, "changeRate");
 
         // 더 이상 Float 변환 불필요, 바로 String으로 전달
-        return StockResponseDTO.from(stock, currentPrice, sentiment, relatedProducts);
+        return StockResponseDTO.from(stock, currentPrice, changeRate, sentiment, relatedProducts);
     }
 
     // 간단 예시: 한국 종목 ticker가 숫자면 KR, 아니면 US로 구분
@@ -203,13 +204,15 @@ public class StockServiceImpl implements StockService {
     }
 
     private StockChartResponseDTO.StockPriceDto toDto(StockPriceBase entity) {
+        Double changeRate = entity.getChangeRate() != null ? entity.getChangeRate().doubleValue() : 0.0;
+
         return StockChartResponseDTO.StockPriceDto.builder()
                 .date(entity.getId().getDate())
                 .open_price(entity.getOpenPrice().doubleValue())
                 .close_price(entity.getClosePrice().doubleValue())
                 .low_price(entity.getLowPrice().doubleValue())
                 .high_price(entity.getHighPrice().doubleValue())
-                .change_rate(entity.getChangeRate().doubleValue())
+                .change_rate(changeRate)
                 .volumn(entity.getVolumn())
                 .build();
     }

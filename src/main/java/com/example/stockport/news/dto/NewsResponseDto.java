@@ -17,7 +17,7 @@ public class NewsResponseDto {
     private String title;
     private String imageOriginLink;
     private String officeName;
-    private LocalDateTime datetime;
+    private String datetime;
     private Sentiment sentiment; //호재,악재,중립
 
 }

@@ -1,7 +1,7 @@
 package com.example.stockport.news.entity;
 
 import com.example.stockport.news.Enum.Sentiment;
-import com.example.stockport.products.entity.Stock;
+import com.example.stockport.stock.entity.Stock;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -24,7 +24,7 @@ public class News {
 
     private String officeName;
 
-    private LocalDateTime datetime;
+    private String datetime;
 
     private String title;
 

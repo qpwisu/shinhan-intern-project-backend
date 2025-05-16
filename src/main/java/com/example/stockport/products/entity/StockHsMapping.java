@@ -22,11 +22,11 @@ public class StockHsMapping {
     @Column(name = "relation_type")
     private StockType relationType;
 
-    @Column(name = "hscode_name") // GPT 해설
+    @Column(name = "hs_code_name") // GPT 해설
     private String hscodeName;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "hscode_id")
+    @JoinColumn(name = "hs_code_id")
     private HsCode hsCode;
 
     @ManyToOne(fetch = FetchType.LAZY)
