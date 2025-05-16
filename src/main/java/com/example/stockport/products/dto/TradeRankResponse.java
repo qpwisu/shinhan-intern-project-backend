@@ -4,13 +4,13 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.util.List;
-
+// TradeRankResponse.java
 @Getter
 @Builder
 public class TradeRankResponse {
 
-    private String  country;     // KR / US
-    private String  direction;   // export / import
+    private String  country;
+    private String  direction;
     private int     limit;
     private List<Item> items;
 
@@ -19,6 +19,7 @@ public class TradeRankResponse {
         private Integer hsCodeId;
         private String  hsCode;
         private String  hsName;
-        private Long    totalValue;   // 집계 금액 (원화 환산 등은 선택)
+        private Long    exportValue;   // ← 추가
+        private Long    importValue;   // ← 추가
     }
 }
