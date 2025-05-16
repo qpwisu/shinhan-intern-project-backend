@@ -37,8 +37,7 @@ pipeline {
                 withCredentials([
                     string(credentialsId: 'spring-db-url', variable: 'SPRING_DATASOURCE_URL'),
                     string(credentialsId: 'spring-db-username', variable: 'SPRING_DATASOURCE_USERNAME'),
-                    string(credentialsId: 'spring-db-password', variable: 'SPRING_DATASOURCE_PASSWORD'),
-                    string(credentialsId: 'spring-redis-host', variable: 'SPRING_REDIS_HOST')
+                    string(credentialsId: 'spring-db-password', variable: 'SPRING_DATASOURCE_PASSWORD')
                 ]) {
                     sshagent (credentials: [SSH_CRED_ID]) {
                         sh """
@@ -55,7 +54,7 @@ pipeline {
                               -e SPRING_DATASOURCE_URL=$SPRING_DATASOURCE_URL \\
                               -e SPRING_DATASOURCE_USERNAME=$SPRING_DATASOURCE_USERNAME \\
                               -e SPRING_DATASOURCE_PASSWORD=$SPRING_DATASOURCE_PASSWORD \\
-                              -e SPRING_REDIS_HOST=$SPRING_REDIS_HOST \\
+                              -e SPRING_REDIS_HOST=localhost \\
                               -e SPRING_REDIS_PORT=6379 \\
                               -p 8080:8080 $IMAGE_NAME
                         '
