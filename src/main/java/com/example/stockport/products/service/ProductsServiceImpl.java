@@ -1,5 +1,9 @@
 package com.example.stockport.products.service;
 
+import com.example.stockport.common.error.exception.HsCodeNotFoundException;
+import com.example.stockport.common.error.exception.RelatedStockNotFoundException;
+import com.example.stockport.common.error.exception.TradeRankNotFoundException;
+import com.example.stockport.common.error.exception.TradeStatNotFoundException;
 import com.example.stockport.graph.repository.StockHsMappingRepository;
 import com.example.stockport.products.dto.*;
 import com.example.stockport.products.entity.HsCode;
@@ -43,7 +47,7 @@ public class ProductsServiceImpl implements ProductsService {
     @Override
     public ProductDetailResponse getProductDetail(Integer hscodeId) {
         HsCode hsCode = hsCodeRepository.findById(hscodeId)
-                .orElseThrow(() -> new NoSuchElementException("존재하지 않는 HS코드입니다."));
+                .orElseThrow(() -> new HsCodeNotFoundException(hscodeId));
 
         return ProductDetailResponse.builder()
                 .hsCode(hsCode.getHsCode())
@@ -56,6 +60,10 @@ public class ProductsServiceImpl implements ProductsService {
     @Override
     public RelatedStockResponse getRelatedStocks(Integer hsCodeId, int limit) {
         List<StockHsMapping> mappings = stockHsMappingRepository.findByHsCode_HsCodeIdFetchStock(hsCodeId);
+
+        if (mappings == null || mappings.isEmpty()) {
+            throw new RelatedStockNotFoundException(hsCodeId);
+        }
 
         List<RelatedStockResponse.StockInfo> kr = new ArrayList<>();
         List<RelatedStockResponse.StockInfo> us = new ArrayList<>();
@@ -87,6 +95,10 @@ public class ProductsServiceImpl implements ProductsService {
     public TradeStatResponse getTradeStats(Integer hscodeId) {
         List<TradeStat> krStats = tradeStatRepository.findByHsCodeIdAndCountry(hscodeId, "KR");
         List<TradeStat> usStats = tradeStatRepository.findByHsCodeIdAndCountry(hscodeId, "US");
+
+        if ((krStats == null || krStats.isEmpty()) && (usStats == null || usStats.isEmpty())) {
+            throw new TradeStatNotFoundException(hscodeId);
+        }
 
         List<TradeStatResponse.TradeData> kr = krStats.stream()
                 .map(stat -> TradeStatResponse.TradeData.builder()
@@ -244,6 +256,10 @@ public class ProductsServiceImpl implements ProductsService {
 
         List<Map<String, Object>> rows =
                 tradeStatRepository.findRankedHs(country, direction, fromYm, limit);
+
+        if (rows == null || rows.isEmpty()) {
+            throw new TradeRankNotFoundException(country, direction);
+        }
 
         List<TradeRankResponse.Item> list = rows.stream()
                 .map(r -> TradeRankResponse.Item.builder()
