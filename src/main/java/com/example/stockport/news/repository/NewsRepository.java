@@ -7,4 +7,7 @@ import java.util.List;
 
 public interface NewsRepository extends JpaRepository<News, Integer> {
     List<News> findByStock_StockIdOrderByDatetimeDesc(Integer stockId);
+
+    List<News> findByStock_StockIdInOrderByDatetimeDesc(List<Integer> stockIds);
+
 }

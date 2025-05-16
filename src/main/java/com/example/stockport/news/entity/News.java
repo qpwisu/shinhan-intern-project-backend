@@ -5,7 +5,6 @@ import com.example.stockport.stock.entity.Stock;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "news")

@@ -12,6 +12,7 @@
     import org.springframework.web.bind.annotation.RestController;
 
     import java.util.List;
+    import java.util.Map;
 
     @RestController
     @RequestMapping("/api/news")
@@ -25,4 +26,26 @@
             List<NewsResponseDto> response = newsService.getNewsByStockId(stockId);
             return ApiResponse.success(HttpStatus.OK, "뉴스 조회 성공", response);
         }
+
+        @GetMapping("/product/{hscodeId}")
+        public ApiResponse<List<NewsResponseDto>> getNewsListByHsCode(@PathVariable Integer hscodeId) {
+            List<NewsResponseDto> response = newsService.getNewsListByHsCodeId(hscodeId);
+            return ApiResponse.success(HttpStatus.OK, "품목 관련 뉴스 조회 성공", response);
+        }
+
+        //품목 관련 뉴스 감정 분석 수
+        @GetMapping("/product/{hscodeId}/sentiment")
+        public ApiResponse<Map<String, Integer>> getSentimentStats(@PathVariable Integer hscodeId) {
+            Map<String, Integer> stats = newsService.getSentimentStatsByHsCodeId(hscodeId);
+            return ApiResponse.success(HttpStatus.OK, "감성 통계 조회 성공", stats);
+        }
+
+        //종목 관련 뉴스 감정 분석 수
+        @GetMapping("/stock/{stockId}/sentiment")
+        public ApiResponse<Map<String, Integer>> getSentimentStatsByStock(@PathVariable Integer stockId) {
+            Map<String, Integer> stats = newsService.getSentimentStatsByStockId(stockId);
+            return ApiResponse.success(HttpStatus.OK, "종목 감성 통계 조회 성공", stats);
+        }
+
+
     }
