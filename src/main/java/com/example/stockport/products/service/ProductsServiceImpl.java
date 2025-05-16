@@ -113,7 +113,7 @@ public class ProductsServiceImpl implements ProductsService {
 
         // 1) form-urlencoded POST 바디
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
-        String keywordEn = URLEncoder.encode("semiconductor", StandardCharsets.UTF_8); // 예시
+        String keywordEn = "semiconductor"; // 예시
         String wheres = "sh_type=KoE|sh_name=" + keywordKo +
                 "|sh_name2=" + keywordEn + "|hsCode=|";
         body.add("wheres", wheres);
