@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/products")
@@ -36,5 +38,11 @@ public class ProductsController {
     public ApiResponse<TradeStatResponse> getTradeStats(@PathVariable Integer hscodeId) {
         TradeStatResponse response = productsService.getTradeStats(hscodeId);
         return ApiResponse.success(HttpStatus.OK, "무역 통계 조회 성공", response);
+    }
+
+    @GetMapping("/hs-suggestions")
+    public ApiResponse<List<HsSuggestion>> suggestHs(@RequestParam String keyword) {
+        List<HsSuggestion> list = productsService.suggestHs(keyword);
+        return ApiResponse.success(HttpStatus.OK, "HS 코드 추천 성공", list);
     }
 }

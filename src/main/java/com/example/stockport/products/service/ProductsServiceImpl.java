@@ -1,6 +1,7 @@
 package com.example.stockport.products.service;
 
 import com.example.stockport.graph.repository.StockHsMappingRepository;
+import com.example.stockport.products.dto.HsSuggestion;
 import com.example.stockport.products.dto.ProductDetailResponse;
 import com.example.stockport.products.dto.RelatedStockResponse;
 import com.example.stockport.products.dto.TradeStatResponse;
@@ -13,7 +14,16 @@ import com.example.stockport.stock.entity.MarketType;
 import com.example.stockport.stock.entity.Stock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.springframework.http.*;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +36,7 @@ public class ProductsServiceImpl implements ProductsService {
     private final HsCodeRepository hsCodeRepository;
     private final StockHsMappingRepository stockHsMappingRepository;
     private final TradeStatRepository tradeStatRepository;
+    private final RestTemplate restTemplate = new RestTemplate();   // ← 추가
 
     @Override
     public ProductDetailResponse getProductDetail(Integer hscodeId) {
@@ -52,7 +63,7 @@ public class ProductsServiceImpl implements ProductsService {
             RelatedStockResponse.StockInfo dto = RelatedStockResponse.StockInfo.builder()
                     .stockId(stock.getStockId())
                     .ticker(stock.getTicker())
-                    .name(stock.getCompanyName())
+                    .name(mapping.getHscodeName())
                     .companyOverview(stock.getCompanyOverview())
                     .build();
 
@@ -95,5 +106,44 @@ public class ProductsServiceImpl implements ProductsService {
                 .kr(kr)
                 .us(us)
                 .build();
+    }
+
+    @Override
+    public List<HsSuggestion> suggestHs(String keywordKo) {
+
+        // 1) form-urlencoded POST 바디
+        MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+        String keywordEn = URLEncoder.encode("semiconductor", StandardCharsets.UTF_8); // 예시
+        String wheres = "sh_type=KoE|sh_name=" + keywordKo +
+                "|sh_name2=" + keywordEn + "|hsCode=|";
+        body.add("wheres", wheres);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+        HttpEntity<MultiValueMap<String, String>> entity = new HttpEntity<>(body, headers);
+
+        // 2) POST 호출
+        ResponseEntity<String> res = restTemplate.postForEntity(
+                "https://www.hs-tariff.com/main/hs_mti_ai_main/ai/index.data1.php",
+                entity,
+                String.class);
+
+        if (!res.getStatusCode().is2xxSuccessful() || res.getBody() == null) {
+            return List.of();
+        }
+
+        // 3) Jsoup 파싱
+        Document doc = Jsoup.parse(res.getBody());
+        List<HsSuggestion> list = new ArrayList<>();
+        for (Element li : doc.select("ul#data_table li")) {
+            Element codeEl = li.selectFirst("i.f_blue");
+            Element descEl = li.selectFirst("span.hs4_name");
+            if (codeEl != null && descEl != null) {
+                list.add(new HsSuggestion(
+                        codeEl.text().trim(),
+                        descEl.text().trim()));
+            }
+        }
+        return list;
     }
 }
