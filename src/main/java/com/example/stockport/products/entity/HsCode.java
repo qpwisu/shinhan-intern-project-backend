@@ -13,7 +13,7 @@ public class HsCode {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "hscode_id")
+    @Column(name = "hs_code_id")
     private Integer hsCodeId;
 
     @Column(name = "hs_code", nullable = false)

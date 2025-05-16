@@ -15,6 +15,7 @@ public class StockResponseDTO {
     private Map<String, Integer> sentiment;  // ex) {"호재": 30, "악재": 12, "중립": 10}
     private Integer stockId;
     private String currentPrice;
+    private String changeRate;
     private String ticker;
     private String companyName;
     private String companyOverview;
@@ -33,6 +34,7 @@ public class StockResponseDTO {
     public static StockResponseDTO from(
             Stock stock,
             String currentPrice,
+            String changeRate,
             Map<String, Integer> sentiment,
             List<RelatedProduct> relatedProducts
     ) {
@@ -40,6 +42,7 @@ public class StockResponseDTO {
                 .sentiment(sentiment)
                 .stockId(stock.getStockId())
                 .currentPrice(currentPrice)
+                .changeRate(changeRate)
                 .ticker(stock.getTicker())
                 .companyName(stock.getCompanyName())
                 .companyOverview(stock.getCompanyOverview())

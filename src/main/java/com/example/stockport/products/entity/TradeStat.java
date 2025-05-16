@@ -34,6 +34,6 @@ public class TradeStat {
     @Column(name = "import_weight")
     private Float importWeight;
 
-    @Column(name = "hscode_id")
+    @Column(name = "hs_code_id")
     private Integer hsCodeId; // 단방향 문자열로만 사용
 }
