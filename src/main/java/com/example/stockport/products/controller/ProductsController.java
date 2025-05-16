@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/products")
@@ -36,5 +38,40 @@ public class ProductsController {
     public ApiResponse<TradeStatResponse> getTradeStats(@PathVariable Integer hscodeId) {
         TradeStatResponse response = productsService.getTradeStats(hscodeId);
         return ApiResponse.success(HttpStatus.OK, "무역 통계 조회 성공", response);
+    }
+
+    @GetMapping("/hs-suggestions")
+    public ApiResponse<List<HsSuggestion>> suggestHs(@RequestParam String keyword) {
+        List<HsSuggestion> list = productsService.suggestHs(keyword);
+        return ApiResponse.success(HttpStatus.OK, "HS 코드 추천 성공", list);
+    }
+
+    /** 품목 + 연관 종목 통합 검색 */
+    @GetMapping("/search")
+    public ApiResponse<List<ProductSearchResponseDTO>> searchProducts(
+            @RequestParam String keyword,
+            @RequestParam(defaultValue = "5") int stockLimit) {
+
+        List<ProductSearchResponseDTO> items =
+                productsService.searchProducts(keyword, stockLimit);
+
+        return ApiResponse.success(
+                HttpStatus.OK, "검색 성공",
+                items);
+    }
+
+    // ProductsController.java (추가)
+    @GetMapping("/trade-rank")
+    public ApiResponse<TradeRankResponse> getTradeRank(
+                @RequestParam(defaultValue = "KR")  String country,
+            @RequestParam(defaultValue = "export") String direction,
+            @RequestParam(defaultValue = "10") int limit) {
+
+        TradeRankResponse res = productsService.getTradeRank(
+                country.toUpperCase(),
+                direction.toLowerCase(),
+                limit);
+
+        return ApiResponse.success(HttpStatus.OK, "무역 품목 랭킹 조회 성공", res);
     }
 }
