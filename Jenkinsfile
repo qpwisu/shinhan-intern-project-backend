@@ -10,7 +10,7 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                git branch: 'develop', git credentialsId: 'github-signin', url: 'https://github.com/shinhan-intern-project/backend.git'
+                git branch: 'develop', credentialsId: 'github-signin', url: 'https://github.com/shinhan-intern-project/backend.git'
             }
         }
 
