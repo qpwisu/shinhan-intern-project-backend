@@ -19,6 +19,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -87,7 +89,10 @@ public class StockServiceImpl implements StockService {
     }
 
     @Override
-    public StockChartResponseDTO getStockChart(Integer stockId, String startDate, String endDate, String type) {
+    public StockChartResponseDTO getStockChart(Integer stockId,
+//                                               String startDate,
+//                                               String endDate,
+                                               String type) {
         Stock stock = stockRepository.findById(stockId)
                 .orElseThrow(() -> new NoSuchElementException("존재하지 않는 종목입니다."));
 
@@ -96,6 +101,10 @@ public class StockServiceImpl implements StockService {
         if (fetcher == null) {
             throw new IllegalArgumentException("지원하지 않는 type: " + type);
         }
+
+        String startDate = "20210101";
+        String endDate = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE); // yyyyMMdd
+
         List<? extends StockPriceBase> entities = fetcher.fetch(stockId, startDate, endDate);
         List<StockChartResponseDTO.StockPriceDto> prices = entities.stream()
                 .map(this::toDto)
