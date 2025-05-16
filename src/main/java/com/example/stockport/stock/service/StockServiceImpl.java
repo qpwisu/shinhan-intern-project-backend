@@ -143,6 +143,7 @@ public class StockServiceImpl implements StockService {
                     return StockChartResponseDTO.RelatedProductChartDto.builder()
                             .hscodeId(hsCode.getHsCodeId())
                             .hscodeName(hsCode.getHsName())
+                            .hscode(hsCode.getHsCode())
                             .kr(kr)
                             .us(us)
                             .build();

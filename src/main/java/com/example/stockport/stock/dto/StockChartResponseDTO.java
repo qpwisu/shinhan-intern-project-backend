@@ -43,6 +43,7 @@ public class StockChartResponseDTO {
     public static class RelatedProductChartDto {
         public Integer hscodeId;
         public String hscodeName;
+        public String hscode;
         public List<TradeStatDto> kr;
         public List<TradeStatDto> us;
     }
