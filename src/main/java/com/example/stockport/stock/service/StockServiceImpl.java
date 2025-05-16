@@ -1,6 +1,10 @@
 // backend/src/main/java/com/example/stockport/stock/service/StockServiceImpl.java
 package com.example.stockport.stock.service;
 
+
+import com.example.stockport.common.error.exception.InvalidChartTypeException;
+import com.example.stockport.common.error.exception.StockNotFoundException;
+import com.example.stockport.common.error.exception.StockRedisDataNotFoundException;
 import com.example.stockport.graph.repository.StockHsMappingRepository;
 import com.example.stockport.products.entity.HsCode;
 import com.example.stockport.products.entity.StockHsMapping;
@@ -57,7 +61,7 @@ public class StockServiceImpl implements StockService {
     @Override
     public StockResponseDTO getStockDetail(Integer stockId) {
         Stock stock = stockRepository.findById(stockId)
-                .orElseThrow(() -> new NoSuchElementException("존재하지 않는 종목입니다."));
+                .orElseThrow(() -> new StockNotFoundException(stockId));
 
         List<StockHsMapping> mappings = stockHsMappingRepository.findByStock_StockId(stockId);
 
@@ -82,6 +86,10 @@ public class StockServiceImpl implements StockService {
         String currentPrice = (String) redis.opsForHash().get(redisKey, "currentPrice");
         String changeRate = (String) redis.opsForHash().get(redisKey, "changeRate");
 
+        if (currentPrice == null || changeRate == null) {
+            throw new StockRedisDataNotFoundException(ticker);
+        }
+
         // 더 이상 Float 변환 불필요, 바로 String으로 전달
         return StockResponseDTO.from(stock, currentPrice, changeRate, sentiment, relatedProducts);
     }
@@ -97,12 +105,12 @@ public class StockServiceImpl implements StockService {
 //                                               String endDate,
                                                String type) {
         Stock stock = stockRepository.findById(stockId)
-                .orElseThrow(() -> new NoSuchElementException("존재하지 않는 종목입니다."));
+                .orElseThrow(() -> new StockNotFoundException(stockId));
 
         // 타입별 레포지토리에서 가격 데이터 조회
         PriceFetcher fetcher = fetcherMap.get(type.toLowerCase());
         if (fetcher == null) {
-            throw new IllegalArgumentException("지원하지 않는 type: " + type);
+            throw new InvalidChartTypeException(type);
         }
 
         String startDate = "20210101";
@@ -174,7 +182,7 @@ public class StockServiceImpl implements StockService {
         String redisPrefix = switch (code.toUpperCase()) {
             case "KR" -> "kr";
             case "US" -> "nasdaq";
-            default -> throw new IllegalArgumentException("지원하지 않는 code: " + code);
+            default -> throw new InvalidChartTypeException(code);
         };
         String zsetKey = redisPrefix + ":top_volume";
         ZSetOperations<String, String> zSetOps = redis.opsForZSet();
@@ -184,6 +192,11 @@ public class StockServiceImpl implements StockService {
 
         // DB에서 ticker로 종목 정보 조회 (한 번에)
         List<Stock> stocks = stockRepository.findByTickerIn(new ArrayList<>(tickers));
+
+        if (stocks == null) {
+            throw new StockNotFoundException(null);
+        }
+
         Map<String, Stock> tickerToStock = new HashMap<>();
         for (Stock s : stocks) tickerToStock.put(s.getTicker(), s);
 
@@ -207,12 +220,15 @@ public class StockServiceImpl implements StockService {
         return result;
     }
 
-    // StockServiceImpl.java
-
     @Override
     public List<StockSearchResponseDTO> searchStocks(String keyword) {
         // 종목명 또는 티커에 keyword가 포함된 종목 조회
         List<Stock> stocks = stockRepository.findByCompanyNameOrTickerWithMappings(keyword);
+
+
+        if (stocks == null) {
+            throw new StockNotFoundException(null);
+        }
 
         List<StockSearchResponseDTO> result = new ArrayList<>();
         for (Stock stock : stocks) {
