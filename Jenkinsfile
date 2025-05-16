@@ -51,6 +51,7 @@ pipeline {
                             docker image prune -f
 
                             docker run -d --name backend \\
+                              --network backend-network \
                               -e SPRING_DATASOURCE_URL=$SPRING_DATASOURCE_URL \\
                               -e SPRING_DATASOURCE_USERNAME=$SPRING_DATASOURCE_USERNAME \\
                               -e SPRING_DATASOURCE_PASSWORD=$SPRING_DATASOURCE_PASSWORD \\
