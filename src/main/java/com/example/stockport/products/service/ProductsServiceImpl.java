@@ -139,8 +139,17 @@ public class ProductsServiceImpl implements ProductsService {
             Element codeEl = li.selectFirst("i.f_blue");
             Element descEl = li.selectFirst("span.hs4_name");
             if (codeEl != null && descEl != null) {
+
+                String hsCodeStr = codeEl.text().trim();           // "8486"
+
+                // ── DB에서 hsCodeId 조회 ──
+                Integer hsId = hsCodeRepository.findByHsCode(hsCodeStr)
+                        .map(HsCode::getHsCodeId)          // PK
+                        .orElse(null);                     // 없으면 null
+
                 list.add(new HsSuggestion(
-                        codeEl.text().trim(),
+                        hsId,              // ← 실제 PK (or null)
+                        hsCodeStr,         // 4자리 코드
                         descEl.text().trim()));
             }
         }
