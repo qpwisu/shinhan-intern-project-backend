@@ -16,7 +16,7 @@ import java.util.List;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@Table(name = "stock", schema = "stockport_db")
+@Table(name = "stock")
 public class Stock {
     @Id
     @Column(name = "stock_id", nullable = false)
