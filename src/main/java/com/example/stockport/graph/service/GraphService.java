@@ -78,11 +78,11 @@ public class GraphService {
                     String hsName  = hsOpt.map(HsCode::getHsName).orElse("HS-" + centerId);
                     String hsCode  = hsOpt.map(HsCode::getHsCode).orElse(String.valueOf(centerId));
 
-                    nodes.put(node0, new GraphNode(node0, hsName, "품목", hsCode));
+                    nodes.put(node0, new GraphNode(node0, hsName, "품목", hsCode,hsOpt.get().getHsCodeId()));
                     return new GraphResponse(nodes, edges);
                 }
                 JoinRow s = list.get(0);                             // ← 기존 코드
-                nodes.put(node0, new GraphNode(node0, s.getHsName(), "품목", s.getHsCode()));
+                nodes.put(node0, new GraphNode(node0, s.getHsName(), "품목", s.getHsCode(),s.getHsCodeId()));
                 q.add(new Item("HS", centerId, node0, 0));
                 vHs.add(centerId);
             }
@@ -98,13 +98,13 @@ public class GraphService {
                                       s.getMarketType().name().equalsIgnoreCase("KOSDAQ"))) ? "국내" : "해외")
                                     .orElse("미상");
 
-                    nodes.put(node0, new GraphNode(node0, name, type, ticker));
+                    nodes.put(node0, new GraphNode(node0, name, type, ticker,opt.get().getStockId()));
                     return new GraphResponse(nodes, edges);          // 노드 1개, 엣지 0개
                 }
                 JoinRow s = list.get(0);                             // ← 기존 코드
                 String t = s.getMarketType().equalsIgnoreCase("KOSPI")
                         || s.getMarketType().equalsIgnoreCase("KOSDAQ") ? "국내" : "해외";
-                nodes.put(node0, new GraphNode(node0, s.getCompanyName(), t, s.getTicker()));
+                nodes.put(node0, new GraphNode(node0, s.getCompanyName(), t, s.getTicker(),s.getStockId()));
                 q.add(new Item("STOCK", centerId, node0, 0));
                 vStock.add(centerId);
             }
@@ -120,7 +120,7 @@ public class GraphService {
                         String nk = "node" + nodeCnt++;
                         String t = r.getMarketType().equalsIgnoreCase("KOSPI")
                                 || r.getMarketType().equalsIgnoreCase("KOSDAQ") ? "국내" : "해외";
-                        nodes.put(nk, new GraphNode(nk, r.getCompanyName(), t, r.getTicker()));
+                        nodes.put(nk, new GraphNode(nk, r.getCompanyName(), t, r.getTicker(),r.getStockId()));
                         edges.put("edge" + edgeCnt++, new GraphEdge(cur.nodeKey, nk));
                         q.add(new Item("STOCK", r.getStockId(), nk, cur.depth + 1));
                     }
@@ -129,7 +129,7 @@ public class GraphService {
                 for (JoinRow r : stockMap.getOrDefault(cur.id, List.of())) {
                     if (vHs.add(r.getHsCodeId())) {
                         String nk = "node" + nodeCnt++;
-                        nodes.put(nk, new GraphNode(nk, r.getHsName(), "품목", r.getHsCode()));
+                        nodes.put(nk, new GraphNode(nk, r.getHsName(), "품목", r.getHsCode(),r.getHsCodeId()));
                         edges.put("edge" + edgeCnt++, new GraphEdge(cur.nodeKey, nk));
                         q.add(new Item("HS", r.getHsCodeId(), nk, cur.depth + 1));
                     }
@@ -150,7 +150,7 @@ public class GraphService {
                     hsNodeKey = "node" + nodeCnt++;
                     hsKeyMap.put(r.getHsCodeId(), hsNodeKey);
                     nodes.put(hsNodeKey,
-                            new GraphNode(hsNodeKey, r.getHsName(), "품목", r.getHsCode()));
+                            new GraphNode(hsNodeKey, r.getHsName(), "품목", r.getHsCode(),r.getHsCodeId()));
                 }
 
                 // ===== 종목 노드 =====
@@ -162,7 +162,7 @@ public class GraphService {
                             || r.getMarketType().equalsIgnoreCase("KOSDAQ")
                             ? "국내" : "해외";
                     nodes.put(stockNodeKey,
-                            new GraphNode(stockNodeKey, r.getCompanyName(), type, r.getTicker()));
+                            new GraphNode(stockNodeKey, r.getCompanyName(), type, r.getTicker(),r.getStockId()));
                 }
 
                 // ===== 엣지 =====
