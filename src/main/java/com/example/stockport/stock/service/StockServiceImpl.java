@@ -9,6 +9,7 @@ import com.example.stockport.products.repository.TradeStatRepository;
 import com.example.stockport.stock.dto.StockChartResponseDTO;
 import com.example.stockport.stock.dto.StockRankResponseDTO;
 import com.example.stockport.stock.dto.StockResponseDTO;
+import com.example.stockport.stock.dto.StockSearchResponseDTO;
 import com.example.stockport.stock.entity.Stock;
 import com.example.stockport.stock.entity.StockPriceBase;
 import com.example.stockport.stock.repository.*;
@@ -201,6 +202,49 @@ public class StockServiceImpl implements StockService {
                     .volume(toPlainString(redisMap.get("volume")))
                     .build());
             if (result.size() == 10) break; // 결과가 10개가 되면 중단
+        }
+        return result;
+    }
+
+    // StockServiceImpl.java
+
+    @Override
+    public List<StockSearchResponseDTO> searchStocks(String keyword) {
+        // 종목명 또는 티커에 keyword가 포함된 종목 조회
+        List<Stock> stocks = stockRepository.findByCompanyNameContainingOrTickerContaining(keyword, keyword);
+
+        List<StockSearchResponseDTO> result = new ArrayList<>();
+        for (Stock stock : stocks) {
+            // 관련 품목 매핑 조회
+            List<StockHsMapping> mappings = stockHsMappingRepository.findByStock_StockId(stock.getStockId());
+            List<StockSearchResponseDTO.RelatedProduct> relatedProducts = mappings.stream()
+                    .map(mapping -> {
+                        HsCode hsCode = mapping.getHsCode();
+                        return StockSearchResponseDTO.RelatedProduct.builder()
+                                .hscodeName(hsCode.getHsName())
+                                .relationType(mapping.getRelationType())
+                                .hscodeId(hsCode.getHsCodeId())
+                                .hscode(hsCode.getHsCode())
+                                .build();
+                    })
+                    .collect(Collectors.toList());
+
+            String ticker = stock.getTicker();
+
+            String redisPrefix = isKoreanStock(ticker) ? "kr" : "nasdaq";
+            String redisKey = redisPrefix + ":" + ticker;
+            String currentPrice = (String) redis.opsForHash().get(redisKey, "currentPrice");
+            String changeRate = (String) redis.opsForHash().get(redisKey, "changeRate");
+
+            result.add(StockSearchResponseDTO.builder()
+                    .stockId(stock.getStockId())
+                    .currentPrice(currentPrice)
+                    .changeRate(changeRate)
+                    .ticker(stock.getTicker())
+                    .companyName(stock.getCompanyName())
+                    .relatedProducts(relatedProducts)
+                    // 기타 필드 세팅
+                    .build());
         }
         return result;
     }

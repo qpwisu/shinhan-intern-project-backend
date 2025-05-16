@@ -9,4 +9,6 @@ import java.util.List;
 @Repository
 public interface StockRepository extends JpaRepository<Stock, Integer> {
     List<Stock> findByTickerIn(List<String> tickers);
+
+    List<Stock> findByCompanyNameContainingOrTickerContaining(String keyword, String keyword1);
 }

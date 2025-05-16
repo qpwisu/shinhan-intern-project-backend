@@ -4,6 +4,7 @@ import com.example.stockport.common.response.ApiResponse;
 import com.example.stockport.stock.dto.StockChartResponseDTO;
 import com.example.stockport.stock.dto.StockRankResponseDTO;
 import com.example.stockport.stock.dto.StockResponseDTO;
+import com.example.stockport.stock.dto.StockSearchResponseDTO;
 import com.example.stockport.stock.service.StockService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,15 @@ public class StockController {
     public ApiResponse<StockResponseDTO> getStockDetail(@PathVariable("stockId") Integer stockId) {
         StockResponseDTO response = stockService.getStockDetail(stockId);
         return ApiResponse.success(HttpStatus.OK, "개별 종목 조회 성공", response);
+    }
+
+    /**
+     * 종목 검색
+     */
+    @GetMapping("/search")
+    public ApiResponse<List<StockSearchResponseDTO>> searchStocks(@RequestParam String keyword) {
+        List<StockSearchResponseDTO> data = stockService.searchStocks(keyword);
+        return ApiResponse.success(HttpStatus.OK, "종목 검색 조회 성공", data);
     }
 
     /**
