@@ -266,7 +266,8 @@ public class ProductsServiceImpl implements ProductsService {
                         .hsCodeId(((Number) r.get("hsCodeId")).intValue())
                         .hsCode((String) r.get("hsCode"))
                         .hsName((String) r.get("hsName"))
-                        .totalValue(((Number) r.get("totalValue")).longValue())
+                        .exportValue(((Number) r.get("exportTotal")).longValue())
+                        .importValue(((Number) r.get("importTotal")).longValue())
                         .build())
                 .toList();
 

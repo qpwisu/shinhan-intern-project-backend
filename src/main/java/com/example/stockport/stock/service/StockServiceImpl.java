@@ -1,13 +1,14 @@
 // backend/src/main/java/com/example/stockport/stock/service/StockServiceImpl.java
 package com.example.stockport.stock.service;
 
+
 import com.example.stockport.common.error.exception.InvalidChartTypeException;
 import com.example.stockport.common.error.exception.StockNotFoundException;
 import com.example.stockport.common.error.exception.StockRedisDataNotFoundException;
+import com.example.stockport.graph.repository.StockHsMappingRepository;
 import com.example.stockport.products.entity.HsCode;
 import com.example.stockport.products.entity.StockHsMapping;
 import com.example.stockport.products.entity.TradeStat;
-import com.example.stockport.graph.repository.StockHsMappingRepository;
 import com.example.stockport.products.repository.TradeStatRepository;
 import com.example.stockport.stock.dto.StockChartResponseDTO;
 import com.example.stockport.stock.dto.StockRankResponseDTO;
@@ -150,6 +151,7 @@ public class StockServiceImpl implements StockService {
                     return StockChartResponseDTO.RelatedProductChartDto.builder()
                             .hscodeId(hsCode.getHsCodeId())
                             .hscodeName(hsCode.getHsName())
+                            .hscode(hsCode.getHsCode())
                             .kr(kr)
                             .us(us)
                             .build();
@@ -218,23 +220,19 @@ public class StockServiceImpl implements StockService {
         return result;
     }
 
-    // StockServiceImpl.java
-
     @Override
     public List<StockSearchResponseDTO> searchStocks(String keyword) {
         // 종목명 또는 티커에 keyword가 포함된 종목 조회
-        List<Stock> stocks = stockRepository.findByCompanyNameContainingOrTickerContaining(keyword, keyword);
+        List<Stock> stocks = stockRepository.findByCompanyNameOrTickerWithMappings(keyword);
+
 
         if (stocks == null) {
             throw new StockNotFoundException(null);
         }
 
-        System.out.println(stocks);
         List<StockSearchResponseDTO> result = new ArrayList<>();
         for (Stock stock : stocks) {
-            // 관련 품목 매핑 조회
-            List<StockHsMapping> mappings = stockHsMappingRepository.findByStock_StockId(stock.getStockId());
-            List<StockSearchResponseDTO.RelatedProduct> relatedProducts = mappings.stream()
+            List<StockSearchResponseDTO.RelatedProduct> relatedProducts = stock.getStockHsMappings().stream()
                     .map(mapping -> {
                         HsCode hsCode = mapping.getHsCode();
                         return StockSearchResponseDTO.RelatedProduct.builder()

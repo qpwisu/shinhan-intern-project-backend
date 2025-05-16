@@ -14,9 +14,20 @@ spring:
     show-sql: true
     properties:
       hibernate:
+        default_batch_fetch_size: 1000
         format_sql: true
 
   data:
     redis:
       host: ${SPRING_REDIS_HOST:localhost}
       port: ${SPRING_REDIS_PORT:6379}
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    prometheus:
+      enabled: true
