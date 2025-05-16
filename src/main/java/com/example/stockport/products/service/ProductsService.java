@@ -1,9 +1,6 @@
 package com.example.stockport.products.service;
 
-import com.example.stockport.products.dto.HsSuggestion;
-import com.example.stockport.products.dto.ProductDetailResponse;
-import com.example.stockport.products.dto.RelatedStockResponse;
-import com.example.stockport.products.dto.TradeStatResponse;
+import com.example.stockport.products.dto.*;
 
 import java.util.List;
 
@@ -15,4 +12,7 @@ public interface ProductsService {
 
     TradeStatResponse getTradeStats(Integer hscodeId);
     List<HsSuggestion> suggestHs(String keyword);
+    List<ProductSearchResponseDTO> searchProducts(String keyword, int stockLimit);
+    TradeRankResponse getTradeRank(String country, String direction, int limit);
+
 }

@@ -29,5 +29,11 @@ public interface StockHsMappingRepository extends JpaRepository<StockHsMapping, 
         """, nativeQuery = true)
     List<JoinRow> findAllJoined();
 
+    @Query("""
+select m from StockHsMapping m
+join fetch m.stock s
+where m.hsCode.hsCodeId in :ids
+""")
+    List<StockHsMapping> findAllByHsIdsFetchStock(@Param("ids") List<Integer> ids);
 
 }

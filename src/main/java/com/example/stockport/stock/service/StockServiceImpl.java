@@ -213,6 +213,7 @@ public class StockServiceImpl implements StockService {
         // 종목명 또는 티커에 keyword가 포함된 종목 조회
         List<Stock> stocks = stockRepository.findByCompanyNameContainingOrTickerContaining(keyword, keyword);
 
+        System.out.println(stocks);
         List<StockSearchResponseDTO> result = new ArrayList<>();
         for (Stock stock : stocks) {
             // 관련 품목 매핑 조회
