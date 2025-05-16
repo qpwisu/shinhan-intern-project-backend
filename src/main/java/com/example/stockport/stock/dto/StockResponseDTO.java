@@ -65,6 +65,8 @@ public class StockResponseDTO {
     public static class RelatedProduct {
         private String hscodeName;
         private StockType relationType;
-        private Integer hscodeId;
+        private Integer hscodeId;;
+        private String hscode;
+        private String hscodeDescription; // 추가
     }
 }

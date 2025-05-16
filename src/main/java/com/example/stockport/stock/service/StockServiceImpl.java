@@ -67,6 +67,8 @@ public class StockServiceImpl implements StockService {
                             .hscodeName(hsCode.getHsName())
                             .relationType(mapping.getRelationType())
                             .hscodeId(hsCode.getHsCodeId())
+                            .hscode(hsCode.getHsCode()) // hs_code 추가
+                            .hscodeDescription(hsCode.getDescription()) // hs_description 추가
                             .build();
                 })
                 .collect(Collectors.toList());
