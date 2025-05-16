@@ -9,7 +9,10 @@ import java.util.List;
 public interface StockService {
     StockResponseDTO getStockDetail(Integer stockId);
 
-    StockChartResponseDTO getStockChart(Integer stockId, String startDate, String endDate, String type);
+    StockChartResponseDTO getStockChart(Integer stockId,
+//                                        String startDate,
+//                                        String endDate,
+                                        String type);
 
     List<StockRankResponseDTO> getTopVolumeStocks(String code);
 }
