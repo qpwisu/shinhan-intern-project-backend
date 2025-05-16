@@ -5,6 +5,7 @@ pipeline {
         IMAGE_NAME = 'leesky0075/backend:latest'   // DockerHub or private registry
         SSH_HOST = 'ubuntu@192.168.20.63'          // Bastion 통해 접근 가능해야 함
         SSH_CRED_ID = '2-ssh-key'                   // Jenkins Credentials (SSH private key)
+
     }
 
     stages {
@@ -22,8 +23,11 @@ pipeline {
 
         stage('Push to Docker Registry') {
             steps {
-                withDockerRegistry(credentialsId: 'dockerhub-creds-id', url: '') {
-                    sh 'docker push $IMAGE_NAME'
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds-id', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker push $IMAGE_NAME
+                    '''
                 }
             }
         }
