@@ -1,5 +1,6 @@
 package com.example.stockport.stock.entity;
 
+import com.example.stockport.products.entity.StockHsMapping;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -7,6 +8,8 @@ import lombok.*;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Getter
@@ -108,5 +111,8 @@ public class Stock {
     @Enumerated(EnumType.STRING)
     @Column(name = "stock_type")
     private StockType stockType;
+
+    @OneToMany(mappedBy = "stock", fetch = FetchType.LAZY)
+    private List<StockHsMapping> stockHsMappings = new ArrayList<>();
 
 }
