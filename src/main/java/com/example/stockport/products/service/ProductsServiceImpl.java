@@ -58,7 +58,7 @@ public class ProductsServiceImpl implements ProductsService {
         List<StockHsMapping> mappings = stockHsMappingRepository.findByHsCode_HsCodeIdFetchStock(hsCodeId);
 
         if (mappings == null || mappings.isEmpty()) {
-            throw new RelatedStockNotFoundException(hsCodeId);
+            return RelatedStockResponse.builder().kr(List.of()).us(List.of()).build();
         }
 
         List<RelatedStockResponse.StockInfo> kr = mappings.stream()
@@ -178,7 +178,7 @@ public class ProductsServiceImpl implements ProductsService {
         /* ① 키워드로 HS 한 번만 검색 */
         List<HsCode> hsList = hsCodeRepository
                 .findTop5ByHsNameContainingOrHsCodeContaining(keyword, keyword);
-        if (hsList.isEmpty()) return List.of();
+        if (hsList.isEmpty()) return List.of(); // 빈 배열 반환
 
         /* ② 매핑·종목을 한 방에 가져온 뒤 메모리에서 그룹핑 */
         List<Integer> hsIds = hsList.stream()
@@ -186,10 +186,11 @@ public class ProductsServiceImpl implements ProductsService {
                 .toList();
         List<StockHsMapping> mappingList =
                 stockHsMappingRepository.findAllByHsIdsFetchStock(hsIds);
+        if (mappingList.isEmpty()) return List.of(); // 빈 배열 반환
+
         Map<Integer, List<StockHsMapping>> mapByHs =
                 mappingList.stream()
-                           .collect(Collectors.groupingBy(m -> m.getHsCode()
-                                                                .getHsCodeId()));
+                        .collect(Collectors.groupingBy(m -> m.getHsCode().getHsCodeId()));
 
         /* ③ Redis 멀티 GET으로 주가·등락률 일괄 조회 */
         List<String> allTickers = mapByHs.values().stream()
@@ -206,7 +207,7 @@ public class ProductsServiceImpl implements ProductsService {
 
         for (String redisKey : redisKeys) {
             List<Object> vals = redis.opsForHash()
-                                     .multiGet(redisKey, List.of("currentPrice", "changeRate"));
+                    .multiGet(redisKey, List.of("currentPrice", "changeRate"));
             String ticker = redisKey.substring(redisKey.indexOf(':') + 1);
             priceMap.put(ticker, vals.get(0) != null ? vals.get(0).toString() : null);
             changeMap.put(ticker, vals.get(1) != null ? vals.get(1).toString() : null);
@@ -245,11 +246,11 @@ public class ProductsServiceImpl implements ProductsService {
     }
 
 
+
     private boolean isKoreanStock(String ticker) {
         return ticker.matches("\\d+");
     }
 
-    // ProductsServiceImpl.java (추가)
     @Override
     public TradeRankResponse getTradeRank(String country, String direction, int limit) {
 
@@ -259,11 +260,8 @@ public class ProductsServiceImpl implements ProductsService {
         List<Map<String, Object>> rows =
                 tradeStatRepository.findRankedHs(country, direction, fromYm, limit);
 
-        if (rows == null || rows.isEmpty()) {
-            throw new TradeRankNotFoundException(country, direction);
-        }
-
-        List<TradeRankResponse.Item> list = rows.stream()
+        List<TradeRankResponse.Item> list = (rows != null && !rows.isEmpty())
+                ? rows.stream()
                 .map(r -> TradeRankResponse.Item.builder()
                         .hsCodeId(((Number) r.get("hsCodeId")).intValue())
                         .hsCode((String) r.get("hsCode"))
@@ -271,7 +269,8 @@ public class ProductsServiceImpl implements ProductsService {
                         .exportValue(((Number) r.get("exportTotal")).longValue())
                         .importValue(((Number) r.get("importTotal")).longValue())
                         .build())
-                .toList();
+                .toList()
+                : List.of(); // ← 빈 배열 반환
 
         return TradeRankResponse.builder()
                 .country(country)
@@ -280,4 +279,5 @@ public class ProductsServiceImpl implements ProductsService {
                 .items(list)
                 .build();
     }
+
 }

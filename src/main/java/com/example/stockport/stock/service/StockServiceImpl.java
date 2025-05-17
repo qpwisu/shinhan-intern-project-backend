@@ -104,14 +104,11 @@ public class StockServiceImpl implements StockService {
 //                                               String startDate,
 //                                               String endDate,
                                                String type) {
-        Stock stock = stockRepository.findById(stockId)
-                .orElseThrow(() -> new StockNotFoundException(stockId));
+        Stock stock = stockRepository.findById(stockId).orElse(null);
+        if (stock == null) return StockChartResponseDTO.builder().data(List.of()).build();
 
-        // 타입별 레포지토리에서 가격 데이터 조회
         PriceFetcher fetcher = fetcherMap.get(type.toLowerCase());
-        if (fetcher == null) {
-            throw new InvalidChartTypeException(type);
-        }
+        if (fetcher == null) return StockChartResponseDTO.builder().data(List.of()).build();
 
         String startDate = "20210101";
         String endDate = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE); // yyyyMMdd
@@ -193,9 +190,7 @@ public class StockServiceImpl implements StockService {
         // DB에서 ticker로 종목 정보 조회 (한 번에)
         List<Stock> stocks = stockRepository.findByTickerIn(new ArrayList<>(tickers));
 
-        if (stocks == null) {
-            throw new StockNotFoundException(null);
-        }
+        if (stocks == null) return List.of();
 
         Map<String, Stock> tickerToStock = new HashMap<>();
         for (Stock s : stocks) tickerToStock.put(s.getTicker(), s);
@@ -225,10 +220,7 @@ public class StockServiceImpl implements StockService {
         // 종목명 또는 티커에 keyword가 포함된 종목 조회
         List<Stock> stocks = stockRepository.findByCompanyNameOrTickerWithMappings(keyword);
 
-
-        if (stocks == null) {
-            throw new StockNotFoundException(null);
-        }
+        if (stocks == null || stocks.isEmpty()) return List.of();
 
         List<StockSearchResponseDTO> result = new ArrayList<>();
         for (Stock stock : stocks) {
