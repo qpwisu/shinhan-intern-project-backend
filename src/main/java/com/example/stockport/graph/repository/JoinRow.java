@@ -8,4 +8,5 @@ public interface JoinRow {
     Integer getHsCodeId();
     String  getHsCode();
     String  getHsName();
+    Float getCorr();
 }
