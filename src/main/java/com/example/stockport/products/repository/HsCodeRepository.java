@@ -17,6 +17,7 @@ public interface HsCodeRepository extends JpaRepository<HsCode, Integer> {
 
 
     /** HS 품목명(hsName) 또는 4자리 코드(hsCode)에 키워드가 포함된 레코드 검색 */
-    List<HsCode> findByHsNameContainingOrHsCodeContaining(String hsNameKeyword,
-                                                          String hsCodeKeyword);
+    /** HS 품목명(hsName) 또는 4자리 코드(hsCode)에 키워드가 포함된 레코드 중 상위 5개 검색 */
+    List<HsCode> findTop5ByHsNameContainingOrHsCodeContaining(String hsNameKeyword,
+                                                              String hsCodeKeyword);
 }

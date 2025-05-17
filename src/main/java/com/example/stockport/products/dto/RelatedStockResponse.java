@@ -21,5 +21,6 @@ public class RelatedStockResponse {
         private String ticker;
         private String name;
         private String companyOverview;
+        private Float corr;
     }
 }

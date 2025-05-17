@@ -12,7 +12,7 @@ public interface ProductsService {
 
     TradeStatResponse getTradeStats(Integer hscodeId);
     List<HsSuggestion> suggestHs(String keyword);
-    List<ProductSearchResponseDTO> searchProducts(String keyword, int stockLimit);
+    List<ProductSearchResponseDTO> searchProducts(String keyword);
     TradeRankResponse getTradeRank(String country, String direction, int limit);
 
 }

@@ -61,29 +61,39 @@ public class ProductsServiceImpl implements ProductsService {
             throw new RelatedStockNotFoundException(hsCodeId);
         }
 
-        List<RelatedStockResponse.StockInfo> kr = new ArrayList<>();
-        List<RelatedStockResponse.StockInfo> us = new ArrayList<>();
+        List<RelatedStockResponse.StockInfo> kr = mappings.stream()
+            .filter(m -> MarketType.KOSPI.equals(m.getStock().getMarketType()) || MarketType.KOSDAQ.equals(m.getStock().getMarketType()))
+            .sorted(Comparator.comparing(StockHsMapping::getCorr, Comparator.nullsLast(Comparator.reverseOrder())))
+            .limit(limit)
+            .map(m -> {
+                Stock stock = m.getStock();
+                return RelatedStockResponse.StockInfo.builder()
+                        .stockId(stock.getStockId())
+                        .ticker(stock.getTicker())
+                        .name(m.getHscodeName())
+                        .corr(m.getCorr())
+                        .companyOverview(stock.getCompanyOverview())
+                        .build();
+            }).toList();
 
-        for (StockHsMapping mapping : mappings) {
-            Stock stock = mapping.getStock(); // 이제 null 아님
-            RelatedStockResponse.StockInfo dto = RelatedStockResponse.StockInfo.builder()
-                    .stockId(stock.getStockId())
-                    .ticker(stock.getTicker())
-                    .name(mapping.getHscodeName())
-                    .companyOverview(stock.getCompanyOverview())
-                    .build();
-
-
-            if (MarketType.KOSPI.equals(stock.getMarketType()) || MarketType.KOSDAQ.equals(stock.getMarketType())) {
-                kr.add(dto);
-            } else if (MarketType.NASDAQ.equals(stock.getMarketType())) {
-                us.add(dto);
-            }
-        }
+        List<RelatedStockResponse.StockInfo> us = mappings.stream()
+            .filter(m -> MarketType.NASDAQ.equals(m.getStock().getMarketType()))
+            .sorted(Comparator.comparing(StockHsMapping::getCorr, Comparator.nullsLast(Comparator.reverseOrder())))
+            .limit(limit)
+            .map(m -> {
+                Stock stock = m.getStock();
+                return RelatedStockResponse.StockInfo.builder()
+                        .stockId(stock.getStockId())
+                        .ticker(stock.getTicker())
+                        .name(m.getHscodeName())
+                        .corr(m.getCorr())
+                        .companyOverview(stock.getCompanyOverview())
+                        .build();
+            }).toList();
 
         return RelatedStockResponse.builder()
-                .kr(kr.stream().limit(limit).toList())
-                .us(us.stream().limit(limit).toList())
+                .kr(kr)
+                .us(us)
                 .build();
     }
 
@@ -163,11 +173,11 @@ public class ProductsServiceImpl implements ProductsService {
     }
 
     @Override
-    public List<ProductSearchResponseDTO> searchProducts(String keyword, int stockLimit) {
+    public List<ProductSearchResponseDTO> searchProducts(String keyword) {
 
         /* ① 키워드로 HS 한 번만 검색 */
         List<HsCode> hsList = hsCodeRepository
-                .findByHsNameContainingOrHsCodeContaining(keyword, keyword);
+                .findTop5ByHsNameContainingOrHsCodeContaining(keyword, keyword);
         if (hsList.isEmpty()) return List.of();
 
         /* ② 매핑·종목을 한 방에 가져온 뒤 메모리에서 그룹핑 */
@@ -209,7 +219,8 @@ public class ProductsServiceImpl implements ProductsService {
             List<StockHsMapping> mappings = mapByHs.getOrDefault(hs.getHsCodeId(), List.of());
 
             List<ProductSearchResponseDTO.RelatedStock> related = mappings.stream()
-                    .limit(stockLimit)
+                    .sorted(Comparator.comparing(StockHsMapping::getCorr, Comparator.nullsLast(Comparator.reverseOrder())))
+                    .limit(3)
                     .map(m -> {
                         Stock s = m.getStock();
                         String tkr = s.getTicker();
@@ -221,8 +232,7 @@ public class ProductsServiceImpl implements ProductsService {
                                 .changeRate(changeMap.get(tkr))
                                 .relationType(m.getRelationType())
                                 .build();
-                    })
-                    .toList();
+                    }).toList();
 
             result.add(ProductSearchResponseDTO.builder()
                     .hsCodeId(hs.getHsCodeId())

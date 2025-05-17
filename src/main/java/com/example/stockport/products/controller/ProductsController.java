@@ -27,7 +27,7 @@ public class ProductsController {
     @GetMapping("/{hscodeId}/related-stocks")
     public ApiResponse<RelatedStockResponse> getRelatedStocks(
             @PathVariable Integer hscodeId,
-            @RequestParam(defaultValue = "6") int limit
+            @RequestParam(defaultValue = "3") int limit
     ) {
         RelatedStockResponse response = productsService.getRelatedStocks(hscodeId, limit);
         return ApiResponse.success(HttpStatus.OK, "연관 종목 조회 성공", response);
@@ -49,11 +49,10 @@ public class ProductsController {
     /** 품목 + 연관 종목 통합 검색 */
     @GetMapping("/search")
     public ApiResponse<List<ProductSearchResponseDTO>> searchProducts(
-            @RequestParam String keyword,
-            @RequestParam(defaultValue = "5") int stockLimit) {
+            @RequestParam String keyword) {
 
         List<ProductSearchResponseDTO> items =
-                productsService.searchProducts(keyword, stockLimit);
+                productsService.searchProducts(keyword);
 
         return ApiResponse.success(
                 HttpStatus.OK, "검색 성공",
