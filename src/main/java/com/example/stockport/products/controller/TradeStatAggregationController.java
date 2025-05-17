@@ -2,6 +2,7 @@ package com.example.stockport.products.controller;
 
 import com.example.stockport.common.response.ApiResponse;
 import com.example.stockport.products.dto.MonthlyTradeStatDto;
+import com.example.stockport.products.dto.TradeStatResponse;
 import com.example.stockport.products.service.TradeStatAggregationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -19,8 +20,9 @@ public class TradeStatAggregationController {
     private final TradeStatAggregationService tradeStatAggregationService;
 
     @GetMapping("/graph")
-    public ApiResponse<List<MonthlyTradeStatDto>> getMonthlyTradeStats() {
-        List<MonthlyTradeStatDto> result = tradeStatAggregationService.getMonthlyTradeStats();
-        return ApiResponse.success(HttpStatus.OK, "월별 무역 통계 조회 성공", result);
+    public ApiResponse<TradeStatResponse> getMonthlyTradeStats() {
+        TradeStatResponse response = tradeStatAggregationService.getMonthlyTradeStatResponse();
+        return ApiResponse.success(HttpStatus.OK, "월별 무역 통계 조회 성공", response);
     }
+
 }
