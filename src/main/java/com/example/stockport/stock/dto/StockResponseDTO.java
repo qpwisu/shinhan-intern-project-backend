@@ -67,6 +67,7 @@ public class StockResponseDTO {
         private StockType relationType;
         private Integer hscodeId;;
         private String hscode;
-        private String hscodeDescription; // 추가
+        private String hscodeDescription;
+        private Float corr;
     }
 }

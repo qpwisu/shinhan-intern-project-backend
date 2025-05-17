@@ -25,6 +25,9 @@ public class StockHsMapping {
     @Column(name = "hs_code_name") // GPT 해설
     private String hscodeName;
 
+    @Column(name = "corr")
+    private Float corr;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "hs_code_id")
     private HsCode hsCode;
