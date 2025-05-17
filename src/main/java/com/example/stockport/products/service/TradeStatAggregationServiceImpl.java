@@ -1,7 +1,6 @@
 package com.example.stockport.products.service;
 
-
-import com.example.stockport.products.dto.MonthlyTradeStatDto;
+import com.example.stockport.products.dto.TradeStatResponse;
 import com.example.stockport.products.repository.TradeStatAggregationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -15,22 +14,30 @@ public class TradeStatAggregationServiceImpl implements TradeStatAggregationServ
     private final TradeStatAggregationRepository repository;
 
     @Override
-    public List<MonthlyTradeStatDto> getMonthlyTradeStats() {
+    public TradeStatResponse getMonthlyTradeStatResponse() {
         List<Object[]> raw = repository.aggregateMonthlyRawStats();
 
-        return raw.stream().map(r -> {
-            int year = (Integer) r[0];
-            int month = (Integer) r[1];
-            String monthStr = String.format("%04d-%02d", year, month);
+        List<TradeStatResponse.TradeData> kr = raw.stream()
+                .map(r -> TradeStatResponse.TradeData.builder()
+                        .date(((Integer) r[0]) + String.format("%02d", (Integer) r[1])) // "202401"
+                        .exportValue((Long) r[3]) // krExport
+                        .importValue((Long) r[2]) // krImport
+                        .build())
+                .toList();
 
-            return MonthlyTradeStatDto.builder()
-                    .month(monthStr)
-                    .krImport((Long) r[2])
-                    .krExport((Long) r[3])
-                    .usImport((Long) r[4])
-                    .usExport((Long) r[5])
-                    .build();
-        }).toList();
+        List<TradeStatResponse.TradeData> us = raw.stream()
+                .map(r -> TradeStatResponse.TradeData.builder()
+                        .date(((Integer) r[0]) + String.format("%02d", (Integer) r[1])) // "202401"
+                        .exportValue((Long) r[5]) // usExport
+                        .importValue((Long) r[4]) // usImport
+                        .build())
+                .toList();
+
+        return TradeStatResponse.builder()
+                .kr(kr)
+                .us(us)
+                .build();
     }
+
 
 }
