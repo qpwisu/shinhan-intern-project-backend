@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/trade-stats")
+@RequestMapping("/api/product/trade-stats")
 @RequiredArgsConstructor
 public class TradeStatAggregationController {
 
