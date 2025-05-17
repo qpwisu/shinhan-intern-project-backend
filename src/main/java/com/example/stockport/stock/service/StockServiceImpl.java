@@ -95,7 +95,7 @@ public class StockServiceImpl implements StockService {
     }
 
     // 간단 예시: 한국 종목 ticker가 숫자면 KR, 아니면 US로 구분
-    private boolean isKoreanStock(String ticker) {
+    boolean isKoreanStock(String ticker) {
         return ticker.matches("\\d+");
     }
 
@@ -264,7 +264,7 @@ public class StockServiceImpl implements StockService {
         return result;
     }
 
-    private String toPlainString(Object obj) {
+    String toPlainString(Object obj) {
         if (obj == null) return null;
         try {
             return new java.math.BigDecimal(obj.toString()).toPlainString();
