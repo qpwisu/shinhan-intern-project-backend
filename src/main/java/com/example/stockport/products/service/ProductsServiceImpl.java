@@ -27,13 +27,9 @@ import org.springframework.util.MultiValueMap;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.YearMonth;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.NoSuchElementException;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import java.util.HashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -96,25 +92,21 @@ public class ProductsServiceImpl implements ProductsService {
         List<TradeStat> krStats = tradeStatRepository.findByHsCodeIdAndCountry(hscodeId, "KR");
         List<TradeStat> usStats = tradeStatRepository.findByHsCodeIdAndCountry(hscodeId, "US");
 
-        if ((krStats == null || krStats.isEmpty()) && (usStats == null || usStats.isEmpty())) {
-            throw new TradeStatNotFoundException(hscodeId);
-        }
-
-        List<TradeStatResponse.TradeData> kr = krStats.stream()
+        List<TradeStatResponse.TradeData> kr = (krStats != null) ? krStats.stream()
                 .map(stat -> TradeStatResponse.TradeData.builder()
                         .date(stat.getYear() + String.format("%02d", stat.getMonth()))
                         .exportValue(stat.getExportValue())
                         .importValue(stat.getImportValue())
                         .build())
-                .toList();
+                .toList() : Collections.emptyList();
 
-        List<TradeStatResponse.TradeData> us = usStats.stream()
+        List<TradeStatResponse.TradeData> us = (usStats != null) ? usStats.stream()
                 .map(stat -> TradeStatResponse.TradeData.builder()
                         .date(stat.getYear() + String.format("%02d", stat.getMonth()))
                         .exportValue(stat.getExportValue())
                         .importValue(stat.getImportValue())
                         .build())
-                .toList();
+                .toList() : Collections.emptyList();
 
         return TradeStatResponse.builder()
                 .kr(kr)
