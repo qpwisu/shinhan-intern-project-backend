@@ -95,6 +95,22 @@ public class NewsServiceImpl implements NewsService {
         return sentimentMap;
     }
 
+    @Override
+    public List<NewsResponseDto> getLatestNews() {
+        List<News> newsList = newsRepository.findTop10ByOrderByDatetimeDesc();
+        return newsList.stream()
+                .map(n -> NewsResponseDto.builder()
+                        .newsId(n.getNewsId())
+                        .stockId(n.getStock().getStockId())
+                        .title(n.getTitle())
+                        .imageOriginLink(n.getImageOriginLink())
+                        .officeName(n.getOfficeName())
+                        .datetime(n.getDatetime())
+                        .sentiment(n.getSentiment())
+                        .build()
+                )
+                .collect(Collectors.toList());
+    }
 
 
 }

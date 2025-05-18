@@ -37,4 +37,5 @@ public class News {
     @Enumerated(EnumType.STRING)
     private Sentiment sentiment; //호재,악재,중립
 
+
 }

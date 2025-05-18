@@ -10,13 +10,25 @@ import java.util.List;
 public interface StockHsMappingRepository extends JpaRepository<StockHsMapping, Integer> {
 
     // fetch join으로 stock을 함께 불러옴
-    @Query("SELECT m FROM StockHsMapping m JOIN FETCH m.stock WHERE m.hsCode.hsCodeId = :hscodeId")
+    @Query("""
+        SELECT m FROM StockHsMapping m
+        JOIN FETCH m.stock
+        WHERE m.hsCode.hsCodeId = :hscodeId
+          AND m.mappingId IN (
+              SELECT MIN(m2.mappingId)
+              FROM StockHsMapping m2
+              GROUP BY m2.stock.stockId, m2.hsCode.hsCodeId
+          )
+    """)
     List<StockHsMapping> findByHsCode_HsCodeIdFetchStock(@Param("hscodeId") Integer hscodeId);
+
+
 
     List<StockHsMapping> findByStock_StockId(Integer stockId);
 
     @Query(value = """
-        SELECT s.stock_id        AS stockId,
+        SELECT 
+                s.stock_id        AS stockId,
                s.company_name    AS companyName,
                s.ticker          AS ticker,
                s.market_type     AS marketType,
@@ -30,10 +42,15 @@ public interface StockHsMappingRepository extends JpaRepository<StockHsMapping, 
     List<JoinRow> findAllJoined();
 
     @Query("""
-select m from StockHsMapping m
-join fetch m.stock s
-where m.hsCode.hsCodeId in :ids
-""")
+        SELECT m FROM StockHsMapping m
+        JOIN FETCH m.stock
+        WHERE m.hsCode.hsCodeId in :ids
+          AND m.mappingId IN (
+              SELECT MIN(m2.mappingId)
+              FROM StockHsMapping m2
+              GROUP BY m2.stock.stockId, m2.hsCode.hsCodeId
+          )
+    """)
     List<StockHsMapping> findAllByHsIdsFetchStock(@Param("ids") List<Integer> ids);
 
 }
