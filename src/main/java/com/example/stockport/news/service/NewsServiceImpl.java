@@ -21,28 +21,32 @@ public class NewsServiceImpl implements NewsService {
 
     @Override
     public List<NewsResponseDto> getNewsByStockId(Integer stockId) {
-        return newsRepository.findByStock_StockIdOrderByDatetimeDesc(stockId)
+        return newsRepository
+                .findByStock_StockIdOrderByDatetimeDesc(stockId)
                 .stream()
-                .map(this::toDtoWithOriginLink)
+                .map(this::toDto)
                 .collect(Collectors.toList());
     }
 
     @Override
     public List<NewsResponseDto> getNewsListByHsCodeId(Integer hscodeId) {
-        List<Integer> stockIds = stockHsMappingRepository.findByHsCode_HsCodeIdFetchStock(hscodeId)
+        List<Integer> stockIds = stockHsMappingRepository
+                .findByHsCode_HsCodeIdFetchStock(hscodeId)
                 .stream()
                 .map(mapping -> mapping.getStock().getStockId())
                 .toList();
 
-        return newsRepository.findByStock_StockIdInOrderByDatetimeDesc(stockIds)
+        return newsRepository
+                .findByStock_StockIdInOrderByDatetimeDesc(stockIds)
                 .stream()
-                .map(this::toDtoWithOriginLink)
+                .map(this::toDto)
                 .collect(Collectors.toList());
     }
 
     @Override
     public Map<String, Integer> getSentimentStatsByHsCodeId(Integer hscodeId) {
-        List<Integer> stockIds = stockHsMappingRepository.findByHsCode_HsCodeIdFetchStock(hscodeId)
+        List<Integer> stockIds = stockHsMappingRepository
+                .findByHsCode_HsCodeIdFetchStock(hscodeId)
                 .stream()
                 .map(mapping -> mapping.getStock().getStockId())
                 .toList();
@@ -79,49 +83,29 @@ public class NewsServiceImpl implements NewsService {
         return sentimentMap;
     }
 
-    // — 공통 로직: News → NewsResponseDto
-    private NewsResponseDto toDtoWithOriginLink(News news) {
-        String ticker    = news.getStock().getTicker();
-        String articleId = news.getArticleId();
-        String officeId  = news.getOfficeId();
-        String originLink;
+    @Override
+    public List<NewsResponseDto> getLatestNews() {
+        return newsRepository
+                .findTop10ByOrderByDatetimeDesc()
+                .stream()
+                .map(this::toDto)
+                .collect(Collectors.toList());
+    }
 
-        // ticker가 숫자로만 이루어졌으면 국내뉴스, 아니면 해외뉴스
-        if (ticker.matches("\\d+")) {
-            // 예: https://n.news.naver.com/article/{officeId}/{articleId}
-            originLink = String.format(
-                    "https://n.news.naver.com/article/%s/%s",
-                    officeId,
-                    articleId
-            );
-        } else {
-            // 예: https://m.stock.naver.com/worldstock/stock/{ticker}.O/worldNews/view/fnGuide/{articleId}
-            String symbol = ticker.contains(".") ? ticker : ticker + ".O";
-            originLink = String.format(
-                    "https://m.stock.naver.com/worldstock/stock/%s/worldNews/view/fnGuide/%s",
-                    symbol,
-                    articleId
-            );
-        }
-
+    // ── 공통 로직: News → NewsResponseDto
+    private NewsResponseDto toDto(News news) {
         return NewsResponseDto.builder()
                 .newsId(news.getNewsId())
                 .stockId(news.getStock().getStockId())
                 .title(news.getTitle())
                 .imageOriginLink(news.getImageOriginLink())
                 .officeName(news.getOfficeName())
-                .datetime(news.getDatetime())   // String 으로 저장되어 있다면 그대로, LocalDateTime 이면 toString()
+                // String으로 저장되어 있으면 그대로, LocalDateTime이면 toString()
+                .datetime(news.getDatetime().toString())
                 .sentiment(news.getSentiment())
-                .newsOriginLink(originLink)
+                // DB에 저장된 newsOriginLink 사용
+                .newsOriginLink(news.getNewsOriginLink())
                 .build();
-    }
-
-    @Override
-    public List<NewsResponseDto> getLatestNews() {
-        List<News> newsList = newsRepository.findTop10ByOrderByDatetimeDesc();
-        return newsList.stream()
-                .map(this::toDtoWithOriginLink)
-                .collect(Collectors.toList());
     }
 
 
