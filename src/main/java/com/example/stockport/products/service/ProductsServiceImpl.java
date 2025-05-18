@@ -70,7 +70,7 @@ public class ProductsServiceImpl implements ProductsService {
                 return RelatedStockResponse.StockInfo.builder()
                         .stockId(stock.getStockId())
                         .ticker(stock.getTicker())
-                        .name(m.getHscodeName())
+                        .name(stock.getCompanyName())
                         .corr(m.getCorr())
                         .companyOverview(stock.getCompanyOverview())
                         .build();
