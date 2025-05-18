@@ -14,12 +14,14 @@ import com.example.stockport.stock.dto.StockChartResponseDTO;
 import com.example.stockport.stock.dto.StockRankResponseDTO;
 import com.example.stockport.stock.dto.StockResponseDTO;
 import com.example.stockport.stock.dto.StockSearchResponseDTO;
+import com.example.stockport.stock.entity.MarketType;
 import com.example.stockport.stock.entity.Stock;
 import com.example.stockport.stock.entity.StockPriceBase;
 import com.example.stockport.stock.repository.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Service;
@@ -56,6 +58,13 @@ public class StockServiceImpl implements StockService {
                 "quarter", (id, start, end) -> stockPriceQuarterRepository.findById_StockIdAndId_DateBetween(id, start, end),
                 "year", (id, start, end) -> stockPriceYearRepository.findById_StockIdAndId_DateBetween(id, start, end)
         );
+//        fetcherMap = Map.of(
+//                "day", (id, start, end) -> stockPriceDayRepository.findById_StockId(id),
+//                "week", (id, start, end) -> stockPriceWeekRepository.findById_StockId(id),
+//                "month", (id, start, end) -> stockPriceMonthRepository.findById_StockId(id),
+//                "quarter", (id, start, end) -> stockPriceQuarterRepository.findById_StockId(id),
+//                "year", (id, start, end) -> stockPriceYearRepository.findById_StockId(id)
+//        );
     }
 
     @Override
@@ -69,11 +78,12 @@ public class StockServiceImpl implements StockService {
                 .map(mapping -> {
                     HsCode hsCode = mapping.getHsCode();
                     return StockResponseDTO.RelatedProduct.builder()
-                            .hscodeName(hsCode.getHsName())
+                            .hscodeName(mapping.getHscodeName())
                             .relationType(mapping.getRelationType())
                             .hscodeId(hsCode.getHsCodeId())
                             .hscode(hsCode.getHsCode()) // hs_code 추가
                             .hscodeDescription(hsCode.getDescription()) // hs_description 추가
+                            .corr(mapping.getCorr())
                             .build();
                 })
                 .collect(Collectors.toList());
@@ -101,8 +111,8 @@ public class StockServiceImpl implements StockService {
 
     @Override
     public StockChartResponseDTO getStockChart(Integer stockId,
-//                                               String startDate,
-//                                               String endDate,
+                                               String startDate,
+                                               String endDate,
                                                String type) {
         Stock stock = stockRepository.findById(stockId).orElse(null);
         if (stock == null) return StockChartResponseDTO.builder().data(List.of()).build();
@@ -110,8 +120,8 @@ public class StockServiceImpl implements StockService {
         PriceFetcher fetcher = fetcherMap.get(type.toLowerCase());
         if (fetcher == null) return StockChartResponseDTO.builder().data(List.of()).build();
 
-        String startDate = "20210101";
-        String endDate = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE); // yyyyMMdd
+//        String startDate = "20210101";
+//        String endDate = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE); // yyyyMMdd
 
         List<? extends StockPriceBase> entities = fetcher.fetch(stockId, startDate, endDate);
         List<StockChartResponseDTO.StockPriceDto> prices = entities.stream()
@@ -181,6 +191,11 @@ public class StockServiceImpl implements StockService {
             case "US" -> "nasdaq";
             default -> throw new InvalidChartTypeException(code);
         };
+        MarketType marketType = switch (code.toUpperCase()) {
+            case "KR" -> MarketType.KOSPI;
+            case "US" -> MarketType.NASDAQ;
+            default -> throw new InvalidChartTypeException(code);
+        };
         String zsetKey = redisPrefix + ":top_volume";
         ZSetOperations<String, String> zSetOps = redis.opsForZSet();
         // 거래량 상위 20개 ticker
@@ -209,6 +224,7 @@ public class StockServiceImpl implements StockService {
                     .currentPrice(toPlainString(redisMap.get("currentPrice")))
                     .changeRate(toPlainString(redisMap.get("changeRate")))
                     .volume(toPlainString(redisMap.get("volume")))
+                    .marketType(marketType)
                     .build());
             if (result.size() == 10) break; // 결과가 10개가 되면 중단
         }
@@ -218,7 +234,7 @@ public class StockServiceImpl implements StockService {
     @Override
     public List<StockSearchResponseDTO> searchStocks(String keyword) {
         // 종목명 또는 티커에 keyword가 포함된 종목 조회
-        List<Stock> stocks = stockRepository.findByCompanyNameOrTickerWithMappings(keyword);
+        List<Stock> stocks = stockRepository.findByCompanyNameOrTickerWithMappings(keyword, PageRequest.of(0, 5));
 
         if (stocks == null || stocks.isEmpty()) return List.of();
 
@@ -250,7 +266,7 @@ public class StockServiceImpl implements StockService {
                     .ticker(stock.getTicker())
                     .companyName(stock.getCompanyName())
                     .relatedProducts(relatedProducts)
-                    // 기타 필드 세팅
+                    .marketType(stock.getMarketType())
                     .build());
         }
         return result;

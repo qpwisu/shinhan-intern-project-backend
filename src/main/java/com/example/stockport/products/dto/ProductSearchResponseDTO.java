@@ -1,5 +1,6 @@
 package com.example.stockport.products.dto;
 
+import com.example.stockport.stock.entity.MarketType;
 import com.example.stockport.stock.entity.StockType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -41,5 +42,6 @@ public class ProductSearchResponseDTO {
         private String  currentPrice;   // Redis 해시값 그대로 문자열로 저장
         private String  changeRate;     // +/-%
         private StockType relationType; // IMPORT / EXPORT 등 (enum 재사용)
+        private MarketType marketType; // KOSPI / KOSDAQ 등 (enum 재사용)
     }
 }
