@@ -215,6 +215,7 @@ public class StockServiceImpl implements StockService {
         String zsetKey = redisPrefix + ":top_change_rate";
         ZSetOperations<String, String> zSetOps = redis.opsForZSet();
         Set<String> tickers = zSetOps.reverseRange(zsetKey, 0, 19);
+        System.out.println("tickers = " + tickers);
         if (tickers == null || tickers.isEmpty())
             return List.of();
 
