@@ -25,6 +25,8 @@ public class News {
 
     private String officeId;
 
+    private String newsOriginLink;
+
     private String datetime;
 
     private String title;
