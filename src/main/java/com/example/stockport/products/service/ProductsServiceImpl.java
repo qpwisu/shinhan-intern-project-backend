@@ -85,7 +85,7 @@ public class ProductsServiceImpl implements ProductsService {
                 return RelatedStockResponse.StockInfo.builder()
                         .stockId(stock.getStockId())
                         .ticker(stock.getTicker())
-                        .name(m.getHscodeName())
+                        .name(stock.getCompanyName())
                         .corr(m.getCorr())
                         .companyOverview(stock.getCompanyOverview())
                         .build();
@@ -125,13 +125,11 @@ public class ProductsServiceImpl implements ProductsService {
     }
 
     @Override
-    public List<HsSuggestion> suggestHs(String keywordKo) {
+    public List<HsCode> suggestHs(String keywordKo) {
 
         // 1) form-urlencoded POST 바디
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
-        String keywordEn = "semiconductor"; // 예시
-        String wheres = "sh_type=KoE|sh_name=" + keywordKo +
-                "|sh_name2=" + keywordEn + "|hsCode=|";
+        String wheres = "sh_type=KoE|sh_name=" + keywordKo+ "|hsCode=|";
         body.add("wheres", wheres);
 
         HttpHeaders headers = new HttpHeaders();
@@ -150,34 +148,34 @@ public class ProductsServiceImpl implements ProductsService {
 
         // 3) Jsoup 파싱
         Document doc = Jsoup.parse(res.getBody());
-        List<HsSuggestion> list = new ArrayList<>();
+        List<HsCode> list = new ArrayList<>();
         for (Element li : doc.select("ul#data_table li")) {
             Element codeEl = li.selectFirst("i.f_blue");
             Element descEl = li.selectFirst("span.hs4_name");
+
             if (codeEl != null && descEl != null) {
+                String hsCodeStr = codeEl.text().trim(); // e.g. "8486"
+                // HS 코드 엔티티 조회 후 리스트에 추가
+                        hsCodeRepository.findByHsCode(hsCodeStr)
+                            .ifPresent(list::add);
+                 }
+             }
 
-                String hsCodeStr = codeEl.text().trim();           // "8486"
-
-                // ── DB에서 hsCodeId 조회 ──
-                Integer hsId = hsCodeRepository.findByHsCode(hsCodeStr)
-                        .map(HsCode::getHsCodeId)          // PK
-                        .orElse(null);                     // 없으면 null
-
-                list.add(new HsSuggestion(
-                        hsId,              // ← 실제 PK (or null)
-                        hsCodeStr,         // 4자리 코드
-                        descEl.text().trim()));
-            }
-        }
         return list;
     }
 
     @Override
-    public List<ProductSearchResponseDTO> searchProducts(String keyword) {
-
+    public List<ProductSearchResponseDTO> searchProducts(String keyword, List<HsCode> list) {
+        List<HsCode> hsList = new ArrayList<>();
         /* ① 키워드로 HS 한 번만 검색 */
-        List<HsCode> hsList = hsCodeRepository
-                .findTop5ByHsNameContainingOrHsCodeContaining(keyword, keyword);
+        if (list==null){
+            hsList = hsCodeRepository
+                    .findTop5ByHsNameContainingOrHsCodeContaining(keyword, keyword);
+        }
+        else{
+            hsList = list;
+        }
+
         if (hsList.isEmpty()) return List.of(); // 빈 배열 반환
 
         /* ② 매핑·종목을 한 방에 가져온 뒤 메모리에서 그룹핑 */
@@ -254,11 +252,10 @@ public class ProductsServiceImpl implements ProductsService {
     @Override
     public TradeRankResponse getTradeRank(String country, String direction, int limit) {
 
-        int fromYm = YearMonth.now().minusMonths(12).getYear() * 100
-                + YearMonth.now().minusMonths(12).getMonthValue();
+
 
         List<Map<String, Object>> rows =
-                tradeStatRepository.findRankedHs(country, direction, fromYm, limit);
+                tradeStatRepository.findLatestMonthRankedHs(country, direction, limit);
 
         List<TradeRankResponse.Item> list = (rows != null && !rows.isEmpty())
                 ? rows.stream()
