@@ -214,14 +214,17 @@ public class StockServiceImpl implements StockService {
         };
         String zsetKey = redisPrefix + ":top_change_rate";
         ZSetOperations<String, String> zSetOps = redis.opsForZSet();
-        // 등락률 상위 20개 ticker
         Set<String> tickers = zSetOps.reverseRange(zsetKey, 0, 19);
         if (tickers == null || tickers.isEmpty())
             return List.of();
 
-        // DB에서 ticker로 종목 정보 조회 (한 번에)
-        List<Stock> stocks = stockRepository.findByTickerIn(new ArrayList<>(tickers));
+        // "티커:stock_id" -> 티커만 추출
+        List<String> tickerList = tickers.stream()
+                .map(s -> s.split(":")[0])
+                .toList();
 
+        // DB에서 티커로 종목 정보 조회
+        List<Stock> stocks = stockRepository.findByTickerIn(tickerList);
         if (stocks == null)
             return List.of();
 
@@ -230,7 +233,9 @@ public class StockServiceImpl implements StockService {
             tickerToStock.put(s.getTicker(), s);
 
         List<StockRankResponseDTO> result = new ArrayList<>();
-        for (String ticker : tickers) {
+        for (String member : tickers) {
+            String[] parts = member.split(":");
+            String ticker = parts[0];
             String hashKey = redisPrefix + ":" + ticker;
             Map<Object, Object> redisMap = redis.opsForHash().entries(hashKey);
             if (redisMap.isEmpty())
@@ -248,7 +253,7 @@ public class StockServiceImpl implements StockService {
                     .marketType(marketType)
                     .build());
             if (result.size() == 20)
-                break; // 결과가 10개가 되면 중단
+                break;
         }
         return result;
     }
