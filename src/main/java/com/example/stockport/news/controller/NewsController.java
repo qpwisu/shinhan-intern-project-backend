@@ -2,6 +2,7 @@
 
     import com.example.stockport.common.response.ApiResponse;
     import com.example.stockport.news.dto.NewsResponseDto;
+    import com.example.stockport.news.entity.News;
     import com.example.stockport.news.service.NewsService;
     import lombok.RequiredArgsConstructor;
     import org.springframework.http.HttpStatus;
@@ -46,6 +47,10 @@
             Map<String, Integer> stats = newsService.getSentimentStatsByStockId(stockId);
             return ApiResponse.success(HttpStatus.OK, "종목 감성 통계 조회 성공", stats);
         }
-
+        @GetMapping("/latest")
+        public ApiResponse<List<NewsResponseDto>> getLatestNews() {
+            List<NewsResponseDto> dto = newsService.getLatestNews();
+            return ApiResponse.success(HttpStatus.OK, "최신 뉴스 10건 조회 성공", dto);
+        }
 
     }

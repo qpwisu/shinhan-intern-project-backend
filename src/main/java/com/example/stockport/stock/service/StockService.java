@@ -15,7 +15,7 @@ public interface StockService {
                                         String endDate,
                                         String type);
 
-    List<StockRankResponseDTO> getTopVolumeStocks(String code);
+    List<StockRankResponseDTO> getTopChangeRateStocks(String code);
 
     List<StockSearchResponseDTO> searchStocks(String keyword);
 }

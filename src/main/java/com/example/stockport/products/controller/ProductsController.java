@@ -2,6 +2,7 @@ package com.example.stockport.products.controller;
 
 import com.example.stockport.common.response.ApiResponse;
 import com.example.stockport.products.dto.*;
+import com.example.stockport.products.entity.HsCode;
 import com.example.stockport.products.service.ProductsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -41,8 +42,9 @@ public class ProductsController {
     }
 
     @GetMapping("/hs-suggestions")
-    public ApiResponse<List<HsSuggestion>> suggestHs(@RequestParam String keyword) {
-        List<HsSuggestion> list = productsService.suggestHs(keyword);
+    public ApiResponse<List<HsCode>> suggestHs(@RequestParam String keyword) {
+        List<HsCode> list = productsService.suggestHs(keyword);
+
         return ApiResponse.success(HttpStatus.OK, "HS 코드 추천 성공", list);
     }
 
@@ -52,7 +54,14 @@ public class ProductsController {
             @RequestParam String keyword) {
 
         List<ProductSearchResponseDTO> items =
-                productsService.searchProducts(keyword);
+                productsService.searchProducts(keyword,null);
+
+        if (items.isEmpty()){
+            List<HsCode> list = productsService.suggestHs(keyword);
+
+            items =  productsService.searchProducts(keyword,list);
+
+        }
 
         return ApiResponse.success(
                 HttpStatus.OK, "검색 성공",
