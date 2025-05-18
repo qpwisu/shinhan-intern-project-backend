@@ -23,6 +23,8 @@ public class News {
 
     private String officeName;
 
+    private String officeId;
+
     private String datetime;
 
     private String title;
