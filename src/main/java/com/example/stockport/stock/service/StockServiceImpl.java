@@ -69,7 +69,7 @@ public class StockServiceImpl implements StockService {
                 .map(mapping -> {
                     HsCode hsCode = mapping.getHsCode();
                     return StockResponseDTO.RelatedProduct.builder()
-                            .hscodeName(hsCode.getHsName())
+                            .hscodeName(mapping.getHscodeName())
                             .relationType(mapping.getRelationType())
                             .hscodeId(hsCode.getHsCodeId())
                             .hscode(hsCode.getHsCode()) // hs_code 추가
@@ -175,15 +175,15 @@ public class StockServiceImpl implements StockService {
     }
 
     @Override
-    public List<StockRankResponseDTO> getTopVolumeStocks(String code) {
+    public List<StockRankResponseDTO> getTopChangeRateStocks(String code) {
         String redisPrefix = switch (code.toUpperCase()) {
             case "KR" -> "kr";
             case "US" -> "nasdaq";
             default -> throw new InvalidChartTypeException(code);
         };
-        String zsetKey = redisPrefix + ":top_volume";
+        String zsetKey = redisPrefix + ":top_change_rate";
         ZSetOperations<String, String> zSetOps = redis.opsForZSet();
-        // 거래량 상위 20개 ticker
+        // 등락률 상위 20개 ticker
         Set<String> tickers = zSetOps.reverseRange(zsetKey, 0, 19);
         if (tickers == null || tickers.isEmpty()) return List.of();
 
@@ -210,7 +210,7 @@ public class StockServiceImpl implements StockService {
                     .changeRate(toPlainString(redisMap.get("changeRate")))
                     .volume(toPlainString(redisMap.get("volume")))
                     .build());
-            if (result.size() == 10) break; // 결과가 10개가 되면 중단
+            if (result.size() == 20) break; // 결과가 10개가 되면 중단
         }
         return result;
     }
