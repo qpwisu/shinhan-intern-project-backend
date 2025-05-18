@@ -17,6 +17,7 @@ public class StockSearchResponseDTO {
     private String changeRate;
     private String ticker;
     private String companyName;
+    private MarketType marketType;
     private List<RelatedProduct> relatedProducts;
 
     public static StockSearchResponseDTO from(

@@ -43,13 +43,13 @@ public class StockController {
     @GetMapping("/charts/{stockId}")
     public ApiResponse<StockChartResponseDTO> getStockChart(
             @PathVariable("stockId") Integer stockId,
-//            @RequestParam String startDate,
-//            @RequestParam String endDate,
+            @RequestParam String startDate,
+            @RequestParam String endDate,
             @RequestParam String type
     ) {
         StockChartResponseDTO response = stockService.getStockChart(stockId,
-//                startDate,
-//                endDate,
+                startDate,
+                endDate,
                 type);
         return ApiResponse.success(HttpStatus.OK, "개별 종목 주가 차트 조회 성공", response);
     }
