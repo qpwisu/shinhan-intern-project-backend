@@ -11,8 +11,8 @@ public interface StockService {
     StockResponseDTO getStockDetail(Integer stockId);
 
     StockChartResponseDTO getStockChart(Integer stockId,
-                                        String startDate,
-                                        String endDate,
+//                                        String startDate,
+//                                        String endDate,
                                         String type);
 
     List<StockRankResponseDTO> getTopChangeRateStocks(String code);
