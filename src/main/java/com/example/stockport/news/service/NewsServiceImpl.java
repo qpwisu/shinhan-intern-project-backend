@@ -23,15 +23,7 @@ public class NewsServiceImpl implements NewsService {
     public List<NewsResponseDto> getNewsByStockId(Integer stockId) {
         return newsRepository.findByStock_StockIdOrderByDatetimeDesc(stockId)
                 .stream()
-                .map(news -> NewsResponseDto.builder()
-                        .newsId(news.getNewsId())
-                        .stockId(news.getStock().getStockId())
-                        .title(news.getTitle())
-                        .imageOriginLink(news.getImageOriginLink())
-                        .officeName(news.getOfficeName())
-                        .datetime(news.getDatetime())
-                        .sentiment(news.getSentiment())
-                        .build())
+                .map(this::toDtoWithOriginLink)
                 .collect(Collectors.toList());
     }
 
@@ -44,16 +36,8 @@ public class NewsServiceImpl implements NewsService {
 
         return newsRepository.findByStock_StockIdInOrderByDatetimeDesc(stockIds)
                 .stream()
-                .map(news -> NewsResponseDto.builder()
-                        .newsId(news.getNewsId())
-                        .stockId(news.getStock().getStockId())
-                        .title(news.getTitle())
-                        .imageOriginLink(news.getImageOriginLink())
-                        .officeName(news.getOfficeName())
-                        .datetime(news.getDatetime().toString()) // LocalDateTime → String
-                        .sentiment(news.getSentiment())
-                        .build())
-                .toList();
+                .map(this::toDtoWithOriginLink)
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -95,22 +79,51 @@ public class NewsServiceImpl implements NewsService {
         return sentimentMap;
     }
 
+    // — 공통 로직: News → NewsResponseDto
+    private NewsResponseDto toDtoWithOriginLink(News news) {
+        String ticker    = news.getStock().getTicker();
+        String articleId = news.getArticleId();
+        String officeId  = news.getOfficeId();
+        String originLink;
+
+        // ticker가 숫자로만 이루어졌으면 국내뉴스, 아니면 해외뉴스
+        if (ticker.matches("\\d+")) {
+            // 예: https://n.news.naver.com/article/{officeId}/{articleId}
+            originLink = String.format(
+                    "https://n.news.naver.com/article/%s/%s",
+                    officeId,
+                    articleId
+            );
+        } else {
+            // 예: https://m.stock.naver.com/worldstock/stock/{ticker}.O/worldNews/view/fnGuide/{articleId}
+            String symbol = ticker.contains(".") ? ticker : ticker + ".O";
+            originLink = String.format(
+                    "https://m.stock.naver.com/worldstock/stock/%s/worldNews/view/fnGuide/%s",
+                    symbol,
+                    articleId
+            );
+        }
+
+        return NewsResponseDto.builder()
+                .newsId(news.getNewsId())
+                .stockId(news.getStock().getStockId())
+                .title(news.getTitle())
+                .imageOriginLink(news.getImageOriginLink())
+                .officeName(news.getOfficeName())
+                .datetime(news.getDatetime())   // String 으로 저장되어 있다면 그대로, LocalDateTime 이면 toString()
+                .sentiment(news.getSentiment())
+                .newsOriginLink(originLink)
+                .build();
+    }
+
     @Override
     public List<NewsResponseDto> getLatestNews() {
         List<News> newsList = newsRepository.findTop10ByOrderByDatetimeDesc();
         return newsList.stream()
-                .map(n -> NewsResponseDto.builder()
-                        .newsId(n.getNewsId())
-                        .stockId(n.getStock().getStockId())
-                        .title(n.getTitle())
-                        .imageOriginLink(n.getImageOriginLink())
-                        .officeName(n.getOfficeName())
-                        .datetime(n.getDatetime())
-                        .sentiment(n.getSentiment())
-                        .build()
-                )
+                .map(this::toDtoWithOriginLink)
                 .collect(Collectors.toList());
     }
+
 
 
 }
