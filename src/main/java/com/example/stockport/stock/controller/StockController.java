@@ -60,6 +60,6 @@ public class StockController {
     @GetMapping("/rank")
     public ApiResponse<List<StockRankResponseDTO>> getStockRank(@RequestParam String code) {
         List<StockRankResponseDTO> data = stockService.getTopChangeRateStocks(code);
-        return ApiResponse.success(HttpStatus.OK, "거래량 상위 TOP 10 조회 성공", data);
+        return ApiResponse.success(HttpStatus.OK, "상승률 상위 TOP 20 조회 성공", data);
     }
 }
