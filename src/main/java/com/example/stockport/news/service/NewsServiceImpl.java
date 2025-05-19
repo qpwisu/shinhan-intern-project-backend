@@ -97,19 +97,25 @@ public class NewsServiceImpl implements NewsService {
 
     // ── 공통 로직: News → NewsResponseDto
     private NewsResponseDto toDto(News news) {
+        // 원본 링크 가져오기
+        String imageLink = news.getImageOriginLink();
+        // null 혹은 "nan"인 경우 공백 문자열로 대체
+        if (imageLink == null || "nan".equalsIgnoreCase(imageLink)) {
+            imageLink = " ";
+        }
+
         return NewsResponseDto.builder()
                 .newsId(news.getNewsId())
                 .stockId(news.getStock().getStockId())
                 .title(news.getTitle())
-                .imageOriginLink(news.getImageOriginLink())
+                .imageOriginLink(imageLink)   // 빈 문자열(" ") 혹은 원하는 공백으로 반환
                 .officeName(news.getOfficeName())
-                // String으로 저장되어 있으면 그대로, LocalDateTime이면 toString()
                 .datetime(news.getDatetime().toString())
                 .sentiment(news.getSentiment())
-                // DB에 저장된 newsOriginLink 사용
                 .newsOriginLink(news.getNewsOriginLink())
                 .build();
     }
+
 
 
 
