@@ -1,7 +1,6 @@
 // backend/src/main/java/com/example/stockport/stock/service/StockServiceImpl.java
 package com.example.stockport.stock.service;
 
-
 import com.example.stockport.common.error.exception.InvalidChartTypeException;
 import com.example.stockport.common.error.exception.StockNotFoundException;
 import com.example.stockport.common.error.exception.StockRedisDataNotFoundException;
@@ -14,12 +13,14 @@ import com.example.stockport.stock.dto.StockChartResponseDTO;
 import com.example.stockport.stock.dto.StockRankResponseDTO;
 import com.example.stockport.stock.dto.StockResponseDTO;
 import com.example.stockport.stock.dto.StockSearchResponseDTO;
+import com.example.stockport.stock.entity.MarketType;
 import com.example.stockport.stock.entity.Stock;
 import com.example.stockport.stock.entity.StockPriceBase;
 import com.example.stockport.stock.repository.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Service;
@@ -49,12 +50,28 @@ public class StockServiceImpl implements StockService {
     // 타입별 레포지토리 fetch 함수 맵
     @PostConstruct
     private void initFetcherMap() {
+//                fetcherMap = Map.of(
+//                                "day",
+//                                (id, start, end) -> stockPriceDayRepository.findById_StockIdAndId_DateBetween(id, start,
+//                                                end),
+//                                "week",
+//                                (id, start, end) -> stockPriceWeekRepository.findById_StockIdAndId_DateBetween(id,
+//                                                start, end),
+//                                "month",
+//                                (id, start, end) -> stockPriceMonthRepository.findById_StockIdAndId_DateBetween(id,
+//                                                start, end),
+//                                "quarter",
+//                                (id, start, end) -> stockPriceQuarterRepository.findById_StockIdAndId_DateBetween(id,
+//                                                start, end),
+//                                "year", (id, start, end) -> stockPriceYearRepository
+//                                                .findById_StockIdAndId_DateBetween(id, start, end));
         fetcherMap = Map.of(
-                "day", (id, start, end) -> stockPriceDayRepository.findById_StockIdAndId_DateBetween(id, start, end),
-                "week", (id, start, end) -> stockPriceWeekRepository.findById_StockIdAndId_DateBetween(id, start, end),
-                "month", (id, start, end) -> stockPriceMonthRepository.findById_StockIdAndId_DateBetween(id, start, end),
-                "quarter", (id, start, end) -> stockPriceQuarterRepository.findById_StockIdAndId_DateBetween(id, start, end),
-                "year", (id, start, end) -> stockPriceYearRepository.findById_StockIdAndId_DateBetween(id, start, end)
+                "day", (id, start, end) -> stockPriceDayRepository.findById_StockId(id),
+                "week", (id, start, end) -> stockPriceWeekRepository.findById_StockId(id),
+                "month", (id, start, end) -> stockPriceMonthRepository.findById_StockId(id),
+                "quarter", (id, start, end) ->
+                        stockPriceQuarterRepository.findById_StockId(id),
+                "year", (id, start, end) -> stockPriceYearRepository.findById_StockId(id)
         );
     }
 
@@ -74,6 +91,7 @@ public class StockServiceImpl implements StockService {
                             .hscodeId(hsCode.getHsCodeId())
                             .hscode(hsCode.getHsCode()) // hs_code 추가
                             .hscodeDescription(hsCode.getDescription()) // hs_description 추가
+                            .corr(mapping.getCorr())
                             .build();
                 })
                 .collect(Collectors.toList());
@@ -105,13 +123,16 @@ public class StockServiceImpl implements StockService {
 //                                               String endDate,
                                                String type) {
         Stock stock = stockRepository.findById(stockId).orElse(null);
-        if (stock == null) return StockChartResponseDTO.builder().data(List.of()).build();
+        if (stock == null)
+            return StockChartResponseDTO.builder().data(List.of()).build();
 
         PriceFetcher fetcher = fetcherMap.get(type.toLowerCase());
-        if (fetcher == null) return StockChartResponseDTO.builder().data(List.of()).build();
+        if (fetcher == null)
+            return StockChartResponseDTO.builder().data(List.of()).build();
 
-        String startDate = "20210101";
-        String endDate = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE); // yyyyMMdd
+         String startDate = "20210101";
+         String endDate = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE); //
+        // yyyyMMdd
 
         List<? extends StockPriceBase> entities = fetcher.fetch(stockId, startDate, endDate);
         List<StockChartResponseDTO.StockPriceDto> prices = entities.stream()
@@ -126,12 +147,15 @@ public class StockServiceImpl implements StockService {
                 .map(mapping -> {
                     HsCode hsCode = mapping.getHsCode();
                     // 무역 통계 데이터 조회 (KR, US)
-                    List<TradeStat> krStats = tradeStatRepository.findByHsCodeIdAndCountry(hsCode.getHsCodeId(), "KR");
-                    List<TradeStat> usStats = tradeStatRepository.findByHsCodeIdAndCountry(hsCode.getHsCodeId(), "US");
+                    List<TradeStat> krStats = tradeStatRepository
+                            .findByHsCodeIdAndCountry(hsCode.getHsCodeId(), "KR");
+                    List<TradeStat> usStats = tradeStatRepository
+                            .findByHsCodeIdAndCountry(hsCode.getHsCodeId(), "US");
 
                     List<StockChartResponseDTO.TradeStatDto> kr = krStats.stream()
                             .map(stat -> StockChartResponseDTO.TradeStatDto.builder()
-                                    .date(stat.getYear() + String.format("%02d", stat.getMonth()))
+                                    .date(stat.getYear() + String.format("%02d",
+                                            stat.getMonth()))
                                     .exportValue(stat.getExportValue())
                                     .importValue(stat.getImportValue())
                                     .build())
@@ -139,7 +163,8 @@ public class StockServiceImpl implements StockService {
 
                     List<StockChartResponseDTO.TradeStatDto> us = usStats.stream()
                             .map(stat -> StockChartResponseDTO.TradeStatDto.builder()
-                                    .date(stat.getYear() + String.format("%02d", stat.getMonth()))
+                                    .date(stat.getYear() + String.format("%02d",
+                                            stat.getMonth()))
                                     .exportValue(stat.getExportValue())
                                     .importValue(stat.getImportValue())
                                     .build())
@@ -162,7 +187,8 @@ public class StockServiceImpl implements StockService {
                 .prices(prices)
                 .build();
 
-        StockChartResponseDTO.StockWithRelatedProductsDto stockWithRelated = StockChartResponseDTO.StockWithRelatedProductsDto.builder()
+        StockChartResponseDTO.StockWithRelatedProductsDto stockWithRelated = StockChartResponseDTO.StockWithRelatedProductsDto
+                .builder()
                 .stock(stockDto)
                 .relatedProducts(relatedProducts)
                 .build();
@@ -181,27 +207,43 @@ public class StockServiceImpl implements StockService {
             case "US" -> "nasdaq";
             default -> throw new InvalidChartTypeException(code);
         };
+        MarketType marketType = switch (code.toUpperCase()) {
+            case "KR" -> MarketType.KOSPI;
+            case "US" -> MarketType.NASDAQ;
+            default -> throw new InvalidChartTypeException(code);
+        };
         String zsetKey = redisPrefix + ":top_change_rate";
         ZSetOperations<String, String> zSetOps = redis.opsForZSet();
-        // 등락률 상위 20개 ticker
         Set<String> tickers = zSetOps.reverseRange(zsetKey, 0, 19);
-        if (tickers == null || tickers.isEmpty()) return List.of();
+        System.out.println("tickers = " + tickers);
+        if (tickers == null || tickers.isEmpty())
+            return List.of();
 
-        // DB에서 ticker로 종목 정보 조회 (한 번에)
-        List<Stock> stocks = stockRepository.findByTickerIn(new ArrayList<>(tickers));
+        // "티커:stock_id" -> 티커만 추출
+        List<String> tickerList = tickers.stream()
+                .map(s -> s.split(":")[0])
+                .toList();
 
-        if (stocks == null) return List.of();
+        // DB에서 티커로 종목 정보 조회
+        List<Stock> stocks = stockRepository.findByTickerIn(tickerList);
+        if (stocks == null)
+            return List.of();
 
         Map<String, Stock> tickerToStock = new HashMap<>();
-        for (Stock s : stocks) tickerToStock.put(s.getTicker(), s);
+        for (Stock s : stocks)
+            tickerToStock.put(s.getTicker(), s);
 
         List<StockRankResponseDTO> result = new ArrayList<>();
-        for (String ticker : tickers) {
+        for (String member : tickers) {
+            String[] parts = member.split(":");
+            String ticker = parts[0];
             String hashKey = redisPrefix + ":" + ticker;
             Map<Object, Object> redisMap = redis.opsForHash().entries(hashKey);
-            if (redisMap.isEmpty()) continue;
+            if (redisMap.isEmpty())
+                continue;
             Stock stock = tickerToStock.get(ticker);
-            if (stock == null) continue;
+            if (stock == null)
+                continue;
             result.add(StockRankResponseDTO.builder()
                     .stockId(stock.getStockId())
                     .ticker(ticker)
@@ -209,8 +251,10 @@ public class StockServiceImpl implements StockService {
                     .currentPrice(toPlainString(redisMap.get("currentPrice")))
                     .changeRate(toPlainString(redisMap.get("changeRate")))
                     .volume(toPlainString(redisMap.get("volume")))
+                    .marketType(marketType)
                     .build());
-            if (result.size() == 20) break; // 결과가 10개가 되면 중단
+            if (result.size() == 20)
+                break;
         }
         return result;
     }
@@ -218,13 +262,16 @@ public class StockServiceImpl implements StockService {
     @Override
     public List<StockSearchResponseDTO> searchStocks(String keyword) {
         // 종목명 또는 티커에 keyword가 포함된 종목 조회
-        List<Stock> stocks = stockRepository.findByCompanyNameOrTickerWithMappings(keyword);
+        List<Stock> stocks = stockRepository.findByCompanyNameOrTickerWithMappings(keyword,
+                PageRequest.of(0, 5));
 
-        if (stocks == null || stocks.isEmpty()) return List.of();
+        if (stocks == null || stocks.isEmpty())
+            return List.of();
 
         List<StockSearchResponseDTO> result = new ArrayList<>();
         for (Stock stock : stocks) {
-            List<StockSearchResponseDTO.RelatedProduct> relatedProducts = stock.getStockHsMappings().stream()
+            List<StockSearchResponseDTO.RelatedProduct> relatedProducts = stock.getStockHsMappings()
+                    .stream()
                     .map(mapping -> {
                         HsCode hsCode = mapping.getHsCode();
                         return StockSearchResponseDTO.RelatedProduct.builder()
@@ -250,14 +297,15 @@ public class StockServiceImpl implements StockService {
                     .ticker(stock.getTicker())
                     .companyName(stock.getCompanyName())
                     .relatedProducts(relatedProducts)
-                    // 기타 필드 세팅
+                    .marketType(stock.getMarketType())
                     .build());
         }
         return result;
     }
 
     String toPlainString(Object obj) {
-        if (obj == null) return null;
+        if (obj == null)
+            return null;
         try {
             return new java.math.BigDecimal(obj.toString()).toPlainString();
         } catch (Exception e) {

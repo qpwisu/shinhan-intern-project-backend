@@ -1,5 +1,6 @@
 package com.example.stockport.stock.dto;
 
+import com.example.stockport.stock.entity.MarketType;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -12,4 +13,5 @@ public class StockRankResponseDTO {
     private String currentPrice;
     private String changeRate;
     private String volume;
+    private MarketType marketType;
 }
