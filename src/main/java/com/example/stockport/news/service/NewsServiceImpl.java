@@ -19,27 +19,35 @@ public class NewsServiceImpl implements NewsService {
 
     @Override
     public List<NewsResponseDto> getNewsByStockId(Integer stockId) {
+        Set<String> seenLinks = new HashSet<>();
         return newsRepository
                 .findByStock_StockIdOrderByDatetimeDesc(stockId)
                 .stream()
+                // 중복된 링크는 첫 건만 통과
+                .filter(news -> seenLinks.add(news.getNewsOriginLink()))
                 .map(this::toDto)
                 .collect(Collectors.toList());
     }
 
     @Override
     public List<NewsResponseDto> getNewsListByHsCodeId(Integer hscodeId) {
+        // 먼저 HS 코드에 매핑된 stockId 리스트를 가져오고
         List<Integer> stockIds = stockHsMappingRepository
                 .findByHsCode_HsCodeIdFetchStock(hscodeId)
                 .stream()
                 .map(mapping -> mapping.getStock().getStockId())
                 .toList();
 
+        Set<String> seenLinks = new HashSet<>();
         return newsRepository
                 .findByStock_StockIdInOrderByDatetimeDesc(stockIds)
                 .stream()
+                // 중복된 링크는 첫 건만 통과
+                .filter(news -> seenLinks.add(news.getNewsOriginLink()))
                 .map(this::toDto)
                 .collect(Collectors.toList());
     }
+
 
     @Override
     public Map<String, Integer> getSentimentStatsByHsCodeId(Integer hscodeId) {
@@ -97,19 +105,25 @@ public class NewsServiceImpl implements NewsService {
 
     // ── 공통 로직: News → NewsResponseDto
     private NewsResponseDto toDto(News news) {
+        // 원본 링크 가져오기
+        String imageLink = news.getImageOriginLink();
+        // null 혹은 "nan"인 경우 공백 문자열로 대체
+        if (imageLink == null || "nan".equalsIgnoreCase(imageLink)) {
+            imageLink = " ";
+        }
+
         return NewsResponseDto.builder()
                 .newsId(news.getNewsId())
                 .stockId(news.getStock().getStockId())
                 .title(news.getTitle())
-                .imageOriginLink(news.getImageOriginLink())
+                .imageOriginLink(imageLink)   // 빈 문자열(" ") 혹은 원하는 공백으로 반환
                 .officeName(news.getOfficeName())
-                // String으로 저장되어 있으면 그대로, LocalDateTime이면 toString()
                 .datetime(news.getDatetime().toString())
                 .sentiment(news.getSentiment())
-                // DB에 저장된 newsOriginLink 사용
                 .newsOriginLink(news.getNewsOriginLink())
                 .build();
     }
+
 
 
 
