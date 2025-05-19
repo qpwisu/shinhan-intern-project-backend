@@ -230,6 +230,7 @@ public class ProductsServiceImpl implements ProductsService {
                                 .currentPrice(priceMap.get(tkr))
                                 .changeRate(changeMap.get(tkr))
                                 .relationType(m.getRelationType())
+                                .marketType(s.getMarketType())
                                 .build();
                     }).toList();
 

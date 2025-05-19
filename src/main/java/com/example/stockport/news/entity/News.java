@@ -21,6 +21,10 @@ public class News {
     @JoinColumn(name = "stock_id", nullable = false)
     private Stock stock;
 
+    private String ticker;
+
+    private String companyName;
+
     private String officeName;
 
     private String officeId;

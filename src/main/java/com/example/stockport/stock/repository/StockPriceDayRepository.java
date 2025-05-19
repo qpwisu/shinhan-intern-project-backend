@@ -10,4 +10,5 @@ import java.util.List;
 @Repository
 public interface StockPriceDayRepository extends JpaRepository<StockPriceDay, StockPriceId> {
     List<StockPriceDay> findById_StockIdAndId_DateBetween(Integer stockId, String start, String end);
+    List<StockPriceDay> findById_StockId(Integer stockId);
 }
