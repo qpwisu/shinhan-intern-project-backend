@@ -19,27 +19,35 @@ public class NewsServiceImpl implements NewsService {
 
     @Override
     public List<NewsResponseDto> getNewsByStockId(Integer stockId) {
+        Set<String> seenLinks = new HashSet<>();
         return newsRepository
                 .findByStock_StockIdOrderByDatetimeDesc(stockId)
                 .stream()
+                // 중복된 링크는 첫 건만 통과
+                .filter(news -> seenLinks.add(news.getNewsOriginLink()))
                 .map(this::toDto)
                 .collect(Collectors.toList());
     }
 
     @Override
     public List<NewsResponseDto> getNewsListByHsCodeId(Integer hscodeId) {
+        // 먼저 HS 코드에 매핑된 stockId 리스트를 가져오고
         List<Integer> stockIds = stockHsMappingRepository
                 .findByHsCode_HsCodeIdFetchStock(hscodeId)
                 .stream()
                 .map(mapping -> mapping.getStock().getStockId())
                 .toList();
 
+        Set<String> seenLinks = new HashSet<>();
         return newsRepository
                 .findByStock_StockIdInOrderByDatetimeDesc(stockIds)
                 .stream()
+                // 중복된 링크는 첫 건만 통과
+                .filter(news -> seenLinks.add(news.getNewsOriginLink()))
                 .map(this::toDto)
                 .collect(Collectors.toList());
     }
+
 
     @Override
     public Map<String, Integer> getSentimentStatsByHsCodeId(Integer hscodeId) {
