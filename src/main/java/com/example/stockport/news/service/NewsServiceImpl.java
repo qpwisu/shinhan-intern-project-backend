@@ -7,9 +7,7 @@ import com.example.stockport.news.repository.NewsRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -85,12 +83,17 @@ public class NewsServiceImpl implements NewsService {
 
     @Override
     public List<NewsResponseDto> getLatestNews() {
+        Set<String> seenLinks = new HashSet<>();
+
         return newsRepository
-                .findTop10ByOrderByDatetimeDesc()
+                .findTop30ByOrderByDatetimeDesc()
                 .stream()
+                .filter(news -> seenLinks.add(news.getNewsOriginLink()))
                 .map(this::toDto)
+                .limit(10)
                 .collect(Collectors.toList());
     }
+
 
     // ── 공통 로직: News → NewsResponseDto
     private NewsResponseDto toDto(News news) {

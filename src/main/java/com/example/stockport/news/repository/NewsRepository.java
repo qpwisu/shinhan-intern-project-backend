@@ -10,6 +10,6 @@ public interface NewsRepository extends JpaRepository<News, Integer> {
 
     List<News> findByStock_StockIdInOrderByDatetimeDesc(List<Integer> stockIds);
 
-    List<News> findTop10ByOrderByDatetimeDesc();
+    List<News> findTop30ByOrderByDatetimeDesc();
 
 }
