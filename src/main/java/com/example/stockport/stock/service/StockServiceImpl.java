@@ -20,7 +20,6 @@ import com.example.stockport.stock.repository.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Service;
@@ -130,15 +129,14 @@ public class StockServiceImpl implements StockService {
         if (fetcher == null)
             return StockChartResponseDTO.builder().data(List.of()).build();
 
-         String startDate = "20210101";
-         String endDate = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE); //
+        String startDate = "20210101";
+        String endDate = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE); //
         // yyyyMMdd
 
         List<? extends StockPriceBase> entities = fetcher.fetch(stockId, startDate, endDate);
         List<StockChartResponseDTO.StockPriceDto> prices = entities.stream()
                 .map(this::toDto)
                 .collect(Collectors.toList());
-        System.out.println("prices = " + prices);
 
         // 연관 품목 및 무역 통계 조회
         List<StockHsMapping> mappings = stockHsMappingRepository.findByStock_StockId(stockId);
@@ -262,45 +260,47 @@ public class StockServiceImpl implements StockService {
     @Override
     public List<StockSearchResponseDTO> searchStocks(String keyword) {
         // 종목명 또는 티커에 keyword가 포함된 종목 조회
-        List<Stock> stocks = stockRepository.findByCompanyNameOrTickerWithMappings(keyword,
-                PageRequest.of(0, 5));
+        List<Stock> stocks = stockRepository.findByCompanyNameOrTickerWithMappings(keyword);
 
-        if (stocks == null || stocks.isEmpty())
+        if (stocks == null || stocks.isEmpty()) {
             return List.of();
-
-        List<StockSearchResponseDTO> result = new ArrayList<>();
-        for (Stock stock : stocks) {
-            List<StockSearchResponseDTO.RelatedProduct> relatedProducts = stock.getStockHsMappings()
-                    .stream()
-                    .map(mapping -> {
-                        HsCode hsCode = mapping.getHsCode();
-                        return StockSearchResponseDTO.RelatedProduct.builder()
-                                .hscodeName(hsCode.getHsName())
-                                .relationType(mapping.getRelationType())
-                                .hscodeId(hsCode.getHsCodeId())
-                                .hscode(hsCode.getHsCode())
-                                .build();
-                    })
-                    .collect(Collectors.toList());
-
-            String ticker = stock.getTicker();
-
-            String redisPrefix = isKoreanStock(ticker) ? "kr" : "nasdaq";
-            String redisKey = redisPrefix + ":" + ticker;
-            String currentPrice = (String) redis.opsForHash().get(redisKey, "currentPrice");
-            String changeRate = (String) redis.opsForHash().get(redisKey, "changeRate");
-
-            result.add(StockSearchResponseDTO.builder()
-                    .stockId(stock.getStockId())
-                    .currentPrice(currentPrice)
-                    .changeRate(changeRate)
-                    .ticker(stock.getTicker())
-                    .companyName(stock.getCompanyName())
-                    .relatedProducts(relatedProducts)
-                    .marketType(stock.getMarketType())
-                    .build());
         }
-        return result;
+
+        return stocks.stream()
+                .filter(Objects::nonNull)
+                .sorted(Comparator.comparing(Stock::getMarketCapCal, Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(5)
+                .map(stock -> {
+                    List<StockSearchResponseDTO.RelatedProduct> relatedProducts = stock.getStockHsMappings().stream()
+                            .map(mapping -> {
+                                HsCode hsCode = mapping.getHsCode();
+                                return StockSearchResponseDTO.RelatedProduct.builder()
+                                        .hscodeName(hsCode.getHsName())
+                                        .relationType(mapping.getRelationType())
+                                        .hscodeId(hsCode.getHsCodeId())
+                                        .hscode(hsCode.getHsCode())
+                                        .build();
+                            })
+                            .collect(Collectors.toList());
+
+                    String ticker = stock.getTicker();
+                    String redisPrefix = isKoreanStock(ticker) ? "kr" : "nasdaq";
+                    String redisKey = redisPrefix + ":" + ticker;
+
+                    String currentPrice = (String) redis.opsForHash().get(redisKey, "currentPrice");
+                    String changeRate = (String) redis.opsForHash().get(redisKey, "changeRate");
+
+                    return StockSearchResponseDTO.builder()
+                            .stockId(stock.getStockId())
+                            .currentPrice(currentPrice)
+                            .changeRate(changeRate)
+                            .ticker(ticker)
+                            .companyName(stock.getCompanyName())
+                            .relatedProducts(relatedProducts)
+                            .marketType(stock.getMarketType())
+                            .build();
+                })
+                .collect(Collectors.toList());
     }
 
     String toPlainString(Object obj) {

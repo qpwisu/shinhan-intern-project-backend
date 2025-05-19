@@ -115,4 +115,6 @@ public class Stock {
     @OneToMany(mappedBy = "stock", fetch = FetchType.LAZY)
     private List<StockHsMapping> stockHsMappings = new ArrayList<>();
 
+    @Column(name = "market_cap_cal")
+    private Long marketCapCal;
 }

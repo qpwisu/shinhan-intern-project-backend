@@ -2,25 +2,17 @@ package com.example.stockport.products.service;
 
 import com.example.stockport.graph.repository.StockHsMappingRepository;
 import com.example.stockport.products.dto.ProductDetailResponse;
-import com.example.stockport.products.dto.ProductSearchResponseDTO;
-import com.example.stockport.products.dto.RelatedStockResponse;
 import com.example.stockport.products.entity.HsCode;
-import com.example.stockport.products.entity.StockHsMapping;
 import com.example.stockport.products.repository.HsCodeRepository;
 import com.example.stockport.products.repository.TradeStatRepository;
-import com.example.stockport.stock.entity.MarketType;
-import com.example.stockport.stock.entity.Stock;
-import com.example.stockport.stock.entity.StockType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
