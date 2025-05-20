@@ -1,9 +1,6 @@
 package com.example.stockport.products.service;
 
 import com.example.stockport.common.error.exception.HsCodeNotFoundException;
-import com.example.stockport.common.error.exception.RelatedStockNotFoundException;
-import com.example.stockport.common.error.exception.TradeRankNotFoundException;
-import com.example.stockport.common.error.exception.TradeStatNotFoundException;
 import com.example.stockport.graph.repository.StockHsMappingRepository;
 import com.example.stockport.products.dto.*;
 import com.example.stockport.products.entity.HsCode;
@@ -14,22 +11,21 @@ import com.example.stockport.products.repository.TradeStatRepository;
 import com.example.stockport.stock.entity.MarketType;
 import com.example.stockport.stock.entity.Stock;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
-import org.springframework.http.*;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestTemplate;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.time.YearMonth;
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 @Service
 @RequiredArgsConstructor
@@ -62,34 +58,34 @@ public class ProductsServiceImpl implements ProductsService {
         }
 
         List<RelatedStockResponse.StockInfo> kr = mappings.stream()
-            .filter(m -> MarketType.KOSPI.equals(m.getStock().getMarketType()) || MarketType.KOSDAQ.equals(m.getStock().getMarketType()))
-            .sorted(Comparator.comparing(StockHsMapping::getCorr, Comparator.nullsLast(Comparator.reverseOrder())))
-            .limit(limit)
-            .map(m -> {
-                Stock stock = m.getStock();
-                return RelatedStockResponse.StockInfo.builder()
-                        .stockId(stock.getStockId())
-                        .ticker(stock.getTicker())
-                        .name(stock.getCompanyName())
-                        .corr(m.getCorr())
-                        .companyOverview(stock.getCompanyOverview())
-                        .build();
-            }).toList();
+                .filter(m -> MarketType.KOSPI.equals(m.getStock().getMarketType()) || MarketType.KOSDAQ.equals(m.getStock().getMarketType()))
+                .sorted(Comparator.comparing(StockHsMapping::getCorr, Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(limit)
+                .map(m -> {
+                    Stock stock = m.getStock();
+                    return RelatedStockResponse.StockInfo.builder()
+                            .stockId(stock.getStockId())
+                            .ticker(stock.getTicker())
+                            .name(stock.getCompanyName())
+                            .corr(m.getCorr())
+                            .companyOverview(stock.getCompanyOverview())
+                            .build();
+                }).toList();
 
         List<RelatedStockResponse.StockInfo> us = mappings.stream()
-            .filter(m -> MarketType.NASDAQ.equals(m.getStock().getMarketType()))
-            .sorted(Comparator.comparing(StockHsMapping::getCorr, Comparator.nullsLast(Comparator.reverseOrder())))
-            .limit(limit)
-            .map(m -> {
-                Stock stock = m.getStock();
-                return RelatedStockResponse.StockInfo.builder()
-                        .stockId(stock.getStockId())
-                        .ticker(stock.getTicker())
-                        .name(stock.getCompanyName())
-                        .corr(m.getCorr())
-                        .companyOverview(stock.getCompanyOverview())
-                        .build();
-            }).toList();
+                .filter(m -> MarketType.NASDAQ.equals(m.getStock().getMarketType()))
+                .sorted(Comparator.comparing(StockHsMapping::getCorr, Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(limit)
+                .map(m -> {
+                    Stock stock = m.getStock();
+                    return RelatedStockResponse.StockInfo.builder()
+                            .stockId(stock.getStockId())
+                            .ticker(stock.getTicker())
+                            .name(stock.getCompanyName())
+                            .corr(m.getCorr())
+                            .companyOverview(stock.getCompanyOverview())
+                            .build();
+                }).toList();
 
         return RelatedStockResponse.builder()
                 .kr(kr)
@@ -129,7 +125,7 @@ public class ProductsServiceImpl implements ProductsService {
 
         // 1) form-urlencoded POST 바디
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
-        String wheres = "sh_type=KoE|sh_name=" + keywordKo+ "|hsCode=|";
+        String wheres = "sh_type=KoE|sh_name=" + keywordKo + "|hsCode=|";
         body.add("wheres", wheres);
 
         HttpHeaders headers = new HttpHeaders();
@@ -156,10 +152,10 @@ public class ProductsServiceImpl implements ProductsService {
             if (codeEl != null && descEl != null) {
                 String hsCodeStr = codeEl.text().trim(); // e.g. "8486"
                 // HS 코드 엔티티 조회 후 리스트에 추가
-                        hsCodeRepository.findByHsCode(hsCodeStr)
-                            .ifPresent(list::add);
-                 }
-             }
+                hsCodeRepository.findByHsCode(hsCodeStr)
+                        .ifPresent(list::add);
+            }
+        }
 
         return list;
     }
@@ -168,12 +164,15 @@ public class ProductsServiceImpl implements ProductsService {
     public List<ProductSearchResponseDTO> searchProducts(String keyword, List<HsCode> list) {
         List<HsCode> hsList = new ArrayList<>();
         /* ① 키워드로 HS 한 번만 검색 */
-        if (list==null){
+        if (list == null) {
             hsList = hsCodeRepository
                     .findTop5ByHsNameContainingOrHsCodeContaining(keyword, keyword);
-        }
-        else{
+        } else {
             hsList = list;
+        }
+
+        for (HsCode hs : hsList) {
+            System.out.println("hs = " + hs.getHsName());
         }
 
         if (hsList.isEmpty()) return List.of(); // 빈 배열 반환
@@ -184,7 +183,6 @@ public class ProductsServiceImpl implements ProductsService {
                 .toList();
         List<StockHsMapping> mappingList =
                 stockHsMappingRepository.findAllByHsIdsFetchStock(hsIds);
-        if (mappingList.isEmpty()) return List.of(); // 빈 배열 반환
 
         Map<Integer, List<StockHsMapping>> mapByHs =
                 mappingList.stream()
@@ -200,7 +198,7 @@ public class ProductsServiceImpl implements ProductsService {
         List<String> redisKeys = allTickers.stream()
                 .map(t -> (isKoreanStock(t) ? "kr:" : "nasdaq:") + t)
                 .toList();
-        Map<String, String> priceMap  = new HashMap<>();
+        Map<String, String> priceMap = new HashMap<>();
         Map<String, String> changeMap = new HashMap<>();
 
         for (String redisKey : redisKeys) {
@@ -245,14 +243,12 @@ public class ProductsServiceImpl implements ProductsService {
     }
 
 
-
     private boolean isKoreanStock(String ticker) {
         return ticker.matches("\\d+");
     }
 
     @Override
     public TradeRankResponse getTradeRank(String country, String direction, int limit) {
-
 
 
         List<Map<String, Object>> rows =
